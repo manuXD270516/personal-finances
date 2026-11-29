@@ -27,8 +27,8 @@ Los ids siguen al último usado en `origin/main`: D516 (change 86, docs/84 y doc
 
 | Id | Pregunta | Decisión | Efecto |
 |---|---|---|---|
-| D525 | 82-4: grupo de las secciones que docs/28 no ubica | (A) Flujo de caja en Planificar, Gastos atípicos en Analizar y Clasificación en Organizar. | Change 80 `refine-mobile-navigation`: la tabla de la decisión 1 del design pasa de recomendación a decisión; tareas 5.2 y 5.3 desbloqueadas; TC-PLATFORM-MOBNAV-006 a -009 pasan a `ready`. |
-| D526 | 82-5: selector de workspace en el teléfono | (A) Arriba del todo en el cajón «Más», antes de los grupos. Con un solo workspace, el cajón muestra solo su nombre. | Change 80: tarea 5.6 desbloqueada; TC-PLATFORM-MOBNAV-015 y -016 pasan a `ready`. |
+| D525 | 82-4: grupo de las secciones que docs/28 no ubica | (A) Flujo de caja en Planificar, Gastos atípicos en Analizar y Clasificación en Organizar. | Change 80 `refine-mobile-navigation`: la tabla de la decisión 1 del design pasa de recomendación a decisión; tareas 5.2 y 5.3 desbloqueadas; TC-PLATFORM-MOBNAV-006 a -009 pasan a `ready` en la tarea 1.2 del change (TC-009 ya tiene la ubicación de las tres secciones). |
+| D526 | 82-5: selector de workspace en el teléfono | (A) Arriba del todo en el cajón «Más», antes de los grupos. Con un solo workspace, el cajón muestra solo su nombre. | Change 80: tarea 5.6 desbloqueada; TC-PLATFORM-MOBNAV-015 y -016 pasan a `ready` en la tarea 1.2. |
 
 ### Seguimientos de changes ya implementados
 
