@@ -38,6 +38,17 @@ function parse(source: string): Block[] {
       const head = prelude.trim().replace(/\s+/g, ' ');
       if (head.startsWith('@media') || head.startsWith('@supports')) {
         i = walk(i + 1, [...context, head]);
+      } else if (head === '@view-transition') {
+        const end = text.indexOf('}', i);
+        blocks.push({
+          selector: head,
+          body: text
+            .slice(i + 1, end)
+            .replace(/\s+/g, ' ')
+            .trim(),
+          context,
+        });
+        i = end + 1;
       } else if (head.startsWith('@')) {
         i = walk(i + 1, [...context, head]);
       } else {
@@ -152,6 +163,13 @@ describe('transiciones (M-28) y explicaciones (M-09)', () => {
     for (const b of using) expect(b.context).toContain('@media (prefers-reduced-motion: no-preference)');
     const group = using.find((b) => b.selector === '::view-transition-group(*)');
     expect(group && has(group, 'animation-duration: 200ms')).toBe(true);
+  });
+
+  it('[TC-PLATFORM-PERCEIVED-023] [TC-PLATFORM-PERCEIVED-024] @view-transition { navigation: auto } existe y solo dentro de prefers-reduced-motion: no-preference', () => {
+    const rules = globals.filter((b) => b.selector === '@view-transition');
+    expect(rules).toHaveLength(1);
+    expect(has(rules[0]!, 'navigation: auto')).toBe(true);
+    expect(rules[0]!.context).toEqual(['@media (prefers-reduced-motion: no-preference)']);
   });
 
   it('[TC-PLATFORM-PERCEIVED-013] ninguna regla oculta .pf-infotip-body fuera de :popover-open', () => {
