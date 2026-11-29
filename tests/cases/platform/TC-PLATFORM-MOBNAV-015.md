@@ -12,9 +12,10 @@ invariants: []
 priority: low
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "topbar"]
@@ -28,7 +29,7 @@ expected_result:
   - "el alto de la barra superior es igual a --pf-topbar-h"
   - "el selector de workspace no está en la barra superior"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-015 — A 360 px la barra superior ocupa una fila y no muestra el selector de workspace

@@ -12,9 +12,10 @@ invariants: []
 priority: low
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "workspace"]
@@ -28,7 +29,7 @@ expected_result:
   - "el workspace activo es \"W2 Other Demo\""
   - "el comportamiento coincide con el selector de escritorio"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-016 — Cambiar de workspace desde el cajón «Más»

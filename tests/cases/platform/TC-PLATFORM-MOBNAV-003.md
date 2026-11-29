@@ -12,9 +12,10 @@ invariants: []
 priority: medium
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "navigation", "desktop"]
@@ -28,7 +29,7 @@ expected_result:
   - "la barra inferior no está visible en ninguno de los dos anchos"
   - "la barra lateral está visible; captura de escritorio adjuntada"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-003 — Desde 768 px no hay barra inferior

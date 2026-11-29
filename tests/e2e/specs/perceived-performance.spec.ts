@@ -453,8 +453,8 @@ test.describe('Legibilidad y tamaño de texto (M-23, M-24)', () => {
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     await go(page, '/transacciones');
     await expect(page.getByTestId('transaction-row')).toHaveCount(1);
-    // Diseño angosto: el botón del menú lateral (solo visible bajo 48em) aparece aunque la ventana mida 1280 px.
-    await expect(page.locator('.pf-nav-toggle')).toBeVisible();
+    // Diseño angosto: la barra inferior (solo visible bajo 48em) aparece aunque la ventana mida 1280 px.
+    await expect(page.getByTestId('bottom-bar')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     // El monto queda en una sola línea (todos los rectángulos del texto comparten la misma altura de línea).

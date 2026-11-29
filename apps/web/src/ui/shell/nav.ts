@@ -60,6 +60,46 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'settings', path: '/configuracion' },
 ];
 
+/**
+ * Grupos de la navegación (docs/28 §2.1; D525 de docs/86 para Flujo de caja, Gastos atípicos y Clasificación): los mismos
+ * en el cajón «Más» y en la barra lateral. Cada `NavKey` está en exactamente un grupo.
+ */
+export type NavGroupKey = 'daily' | 'plan' | 'analyze' | 'organize' | 'settings';
+
+export interface NavGroup {
+  readonly key: NavGroupKey;
+  readonly items: readonly NavKey[];
+}
+
+export const NAV_GROUPS: readonly NavGroup[] = [
+  { key: 'daily', items: ['home', 'transactions', 'accounts'] },
+  { key: 'plan', items: ['planning', 'recurring', 'goals', 'debt', 'cashFlow'] },
+  { key: 'analyze', items: ['reports', 'forecasts', 'spendingAnomalies', 'fx'] },
+  { key: 'organize', items: ['documents', 'rules', 'classification'] },
+  { key: 'settings', items: ['settings'] },
+];
+
+/** Grupo de una sección (siempre existe: lo garantiza el test de `NAV_GROUPS`). */
+export function groupOf(key: NavKey): NavGroupKey {
+  return NAV_GROUPS.find((g) => g.items.includes(key))!.key;
+}
+
+/** Destinos de la barra inferior (decisión 2 del change refine-mobile-navigation), en orden. */
+export const BOTTOM_BAR = ['home', 'transactions', 'register', 'planning', 'more'] as const;
+export type BottomBarKey = (typeof BOTTOM_BAR)[number];
+
+/** Secciones con destino propio en la barra inferior; el resto vive dentro de «Más». */
+const BOTTOM_BAR_SECTIONS: readonly NavKey[] = ['home', 'transactions', 'planning'];
+
+export function isBottomBarSection(key: NavKey | undefined): boolean {
+  return key !== undefined && BOTTOM_BAR_SECTIONS.includes(key);
+}
+
+/** «Más» lleva la marca de sección actual cuando la sección activa no tiene destino propio en la barra. */
+export function moreIsCurrent(key: NavKey | undefined): key is NavKey {
+  return key !== undefined && !isBottomBarSection(key);
+}
+
 /** Ruta sin el prefijo de locale (`/en/cuentas` → `/cuentas`, `/pt` → `/`) ni barra final. */
 export function stripLocale(pathname: string): string {
   const bare = pathname.replace(/^\/(?:es|en|pt)(?=\/|$)/, '') || '/';
@@ -102,4 +142,12 @@ export const NEW_TRANSACTION_PATH = '/transacciones/nueva';
  */
 export function showQuickAdd(pathname: string, role: 'OWNER' | 'EDITOR' | 'VIEWER' | undefined): boolean {
   return (role === 'OWNER' || role === 'EDITOR') && stripLocale(pathname) !== NEW_TRANSACTION_PATH;
+}
+
+/**
+ * La barra inferior no se dibuja en el alta de transacción: allí la acción de registrar es la del formulario
+ * (decisión 7 del change refine-mobile-navigation).
+ */
+export function showBottomBar(pathname: string): boolean {
+  return stripLocale(pathname) !== NEW_TRANSACTION_PATH;
 }

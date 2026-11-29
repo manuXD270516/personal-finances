@@ -62,6 +62,29 @@
     },
     "quickAdd": "Record"
   },
+  "BottomBar": {
+    "label": "Main navigation (mobile)",
+    "home": "Home",
+    "transactions": "Transactions",
+    "register": "Record",
+    "planning": "Plan",
+    "more": "More",
+    "moreCurrent": "More, current section: {section}"
+  },
+  "Drawer": {
+    "title": "More sections",
+    "close": "Close",
+    "workspace": "Workspace"
+  },
+  "Nav": {
+    "groups": {
+      "daily": "Daily",
+      "plan": "Plan",
+      "analyze": "Analyze",
+      "organize": "Organize",
+      "settings": "Settings"
+    }
+  },
   "Workspace": {
     "settingsTitle": "Workspace settings",
     "createTitle": "New workspace",

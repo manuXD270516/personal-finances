@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { activeNav, initialOf, showQuickAdd, stripLocale } from './nav';
+import {
+  activeNav,
+  BOTTOM_BAR,
+  groupOf,
+  initialOf,
+  isBottomBarSection,
+  moreIsCurrent,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  showBottomBar,
+  showQuickAdd,
+  stripLocale,
+} from './nav';
 
 describe('navegación principal del marco', () => {
   it('quita el prefijo de locale y la barra final', () => {
@@ -92,5 +104,45 @@ describe('acceso «＋ Registrar» de la barra superior (add-quick-capture)', ()
   it('[TC-TRANSACTIONS-QUICK-015] no se muestra al VIEWER ni sin rol', () => {
     expect(showQuickAdd('/presupuestos', 'VIEWER')).toBe(false);
     expect(showQuickAdd('/presupuestos', undefined)).toBe(false);
+  });
+});
+
+describe('grupos de navegación y barra inferior (refine-mobile-navigation)', () => {
+  it('[TC-PLATFORM-MOBNAV-009] cada sección está en exactamente un grupo y los grupos van en el orden de docs/28', () => {
+    expect(NAV_GROUPS.map((g) => g.key)).toEqual(['daily', 'plan', 'analyze', 'organize', 'settings']);
+    const all = NAV_GROUPS.flatMap((g) => g.items);
+    expect([...all].sort()).toEqual(NAV_ITEMS.map((i) => i.key).sort());
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('[TC-PLATFORM-MOBNAV-009] D525: Flujo de caja en Planificar, Gastos atípicos en Analizar y Clasificación en Organizar', () => {
+    expect(groupOf('cashFlow')).toBe('plan');
+    expect(groupOf('spendingAnomalies')).toBe('analyze');
+    expect(groupOf('classification')).toBe('organize');
+    expect(groupOf('transactions')).toBe('daily');
+    expect(groupOf('reports')).toBe('analyze');
+    expect(groupOf('settings')).toBe('settings');
+  });
+
+  it('[TC-PLATFORM-MOBNAV-001] la barra inferior tiene Inicio, Transacciones, Registrar, Plan y Más, en ese orden', () => {
+    expect([...BOTTOM_BAR]).toEqual(['home', 'transactions', 'register', 'planning', 'more']);
+  });
+
+  it('[TC-PLATFORM-MOBNAV-005] «Más» lleva la marca de sección actual solo para secciones sin destino propio', () => {
+    expect(isBottomBarSection(activeNav('/planificacion/presupuestos'))).toBe(true);
+    expect(moreIsCurrent(activeNav('/planificacion/presupuestos'))).toBe(false);
+    expect(moreIsCurrent(activeNav('/'))).toBe(false);
+    expect(moreIsCurrent(activeNav('/en/transacciones'))).toBe(false);
+    expect(moreIsCurrent(activeNav('/reportes'))).toBe(true);
+    expect(moreIsCurrent(activeNav('/cuentas'))).toBe(true);
+    // Fuera de la navegación principal (preferencias): ninguna sección actual.
+    expect(moreIsCurrent(activeNav('/preferencias'))).toBe(false);
+  });
+
+  it('[TC-PLATFORM-MOBNAV-014] la barra inferior no se dibuja en el alta de transacción', () => {
+    expect(showBottomBar('/transacciones/nueva')).toBe(false);
+    expect(showBottomBar('/en/transacciones/nueva')).toBe(false);
+    expect(showBottomBar('/transacciones')).toBe(true);
+    expect(showBottomBar('/')).toBe(true);
   });
 });

@@ -62,6 +62,29 @@
     },
     "quickAdd": "Registrar"
   },
+  "BottomBar": {
+    "label": "Navegación principal (móvil)",
+    "home": "Inicio",
+    "transactions": "Transacciones",
+    "register": "Registrar",
+    "planning": "Plan",
+    "more": "Más",
+    "moreCurrent": "Más, sección actual: {section}"
+  },
+  "Drawer": {
+    "title": "Más secciones",
+    "close": "Cerrar",
+    "workspace": "Espacio de trabajo"
+  },
+  "Nav": {
+    "groups": {
+      "daily": "Día a día",
+      "plan": "Planificar",
+      "analyze": "Analizar",
+      "organize": "Organizar",
+      "settings": "Ajustes"
+    }
+  },
   "Workspace": {
     "settingsTitle": "Configuración del espacio de trabajo",
     "createTitle": "Nuevo espacio de trabajo",

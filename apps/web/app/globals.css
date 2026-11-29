@@ -93,6 +93,8 @@
   /* Controles y marco. */
   --pf-control-h: 2.5rem;
   --pf-topbar-h: 3.5rem;
+  /* Barra inferior móvil (change refine-mobile-navigation): su alto no incluye el área segura del sistema. */
+  --pf-bottombar-h: 3.5rem;
   --pf-sidebar-w: 15rem;
   --pf-content-max: 72rem;
   --pf-duration: 150ms;
@@ -707,11 +709,12 @@ th[aria-sort='descending'] .pf-sort-icon {
 }
 
 .pf-shell {
-  min-height: 100vh;
+  /* Alto visible real: `dvh` sigue a la barra dinámica del navegador (M-12). */
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas: 'top' 'nav' 'main';
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'top' 'main';
 }
 
 .pf-topbar {
@@ -723,7 +726,11 @@ th[aria-sort='descending'] .pf-sort-icon {
   align-items: center;
   gap: var(--pf-space-2) var(--pf-space-3);
   min-height: var(--pf-topbar-h);
-  padding: var(--pf-space-2) var(--pf-space-4);
+  /* Con `viewport-fit=cover` la barra reserva la muesca y los bordes redondeados (área segura, M-12). */
+  padding-block: var(--pf-space-1);
+  padding-block-start: calc(var(--pf-space-1) + env(safe-area-inset-top, 0px));
+  padding-inline: max(var(--pf-space-4), env(safe-area-inset-left, 0px))
+    max(var(--pf-space-4), env(safe-area-inset-right, 0px));
   background: var(--pf-bg);
   border-bottom: 1px solid var(--pf-border);
 }
@@ -848,11 +855,16 @@ th[aria-sort='descending'] .pf-sort-icon {
   flex: none;
 }
 .pf-user-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--pf-space-1));
+  /* Con `popover="auto"` el panel vive en la capa superior y se posiciona respecto de la ventana, no del botón. */
+  position: fixed;
+  inset: calc(var(--pf-topbar-h) + env(safe-area-inset-top, 0px))
+    max(var(--pf-space-4), env(safe-area-inset-right, 0px)) auto auto;
+  margin: 0;
   z-index: 30;
   width: min(18rem, calc(100vw - 2rem));
+  height: auto;
+  overflow: visible;
+  color: var(--pf-fg);
   display: grid;
   gap: var(--pf-space-1);
   padding: var(--pf-space-2);
@@ -861,7 +873,8 @@ th[aria-sort='descending'] .pf-sort-icon {
   border-radius: var(--pf-radius-lg);
   box-shadow: var(--pf-shadow-overlay);
 }
-.pf-user-panel[hidden] {
+.pf-user-panel[hidden],
+.pf-user-panel[popover]:not(:popover-open) {
   display: none;
 }
 .pf-user-panel ul {
@@ -925,15 +938,25 @@ th[aria-sort='descending'] .pf-sort-icon {
   color: var(--pf-primary-fg);
 }
 
-/* Navegación principal: panel plegable en móvil, sidebar fija desde `md 768`. */
+/* Navegación principal: barra lateral agrupada desde 48em (768 px); bajo 48em la reemplazan la barra inferior y el cajón «Más». */
 .pf-sidenav {
   grid-area: nav;
+  display: none;
   background: var(--pf-bg);
   border-bottom: 1px solid var(--pf-border);
   padding: var(--pf-space-2) var(--pf-space-3);
 }
-.pf-sidenav[data-open='false'] {
-  display: none;
+.pf-nav-group + .pf-nav-group {
+  margin-block-start: var(--pf-space-4);
+}
+.pf-nav-group-title {
+  margin: 0 0 var(--pf-space-1);
+  padding-inline: var(--pf-space-3);
+  font-size: var(--pf-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pf-fg-muted);
 }
 .pf-nav-list {
   list-style: none;
@@ -985,7 +1008,7 @@ th[aria-sort='descending'] .pf-sort-icon {
   min-width: 0;
   padding: var(--pf-space-4);
   /* El foco no queda oculto bajo la barra sticky (WCAG 2.4.11). */
-  scroll-padding-top: var(--pf-topbar-h);
+  scroll-padding-top: calc(var(--pf-topbar-h) + env(safe-area-inset-top, 0px));
 }
 .pf-main-inner {
   display: grid;
@@ -1014,7 +1037,7 @@ th[aria-sort='descending'] .pf-sort-icon {
 }
 
 html {
-  scroll-padding-top: calc(var(--pf-topbar-h) + var(--pf-space-2));
+  scroll-padding-top: calc(var(--pf-topbar-h) + env(safe-area-inset-top, 0px) + var(--pf-space-2));
 }
 
 /* Acciones de página (`<nav>` de enlaces directamente bajo la sección): enlaces con forma de botón. */
@@ -1056,7 +1079,7 @@ html {
 
 /* Bajo `lg 1024` el rótulo del selector de workspace queda solo para lectores de pantalla (el `<label>` se conserva). */
 @media (width < 64em) {
-  .pf-ws-label {
+  .pf-topbar .pf-ws-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1064,27 +1087,23 @@ html {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
   }
-  .pf-ws-role {
+  .pf-topbar .pf-ws-role {
     display: none;
   }
 }
 
+/* Barra superior de una fila bajo 40em (M-13, D526): el selector de workspace pasa al cajón «Más». */
 @media (width < 40em) {
   .pf-topbar {
-    flex-wrap: wrap;
-    /* Con el acceso «＋ Registrar» la fila de 360 px queda justa: menos separación horizontal para que el menú de usuario no baje. */
     column-gap: var(--pf-space-1);
   }
-  .pf-ws {
-    order: 10;
-    flex: 1 1 100%;
+  .pf-topbar-ws {
+    display: none;
   }
-  .pf-ws label {
-    flex: 1 1 auto;
-  }
-  .pf-ws select {
-    flex: 1 1 auto;
-    max-width: none;
+}
+@media (min-width: 40em) {
+  .pf-drawer-ws {
+    display: none;
   }
 }
 
@@ -1094,16 +1113,12 @@ html {
     grid-template-rows: auto 1fr;
     grid-template-areas: 'top top' 'nav main';
   }
-  .pf-nav-toggle {
-    display: none;
-  }
-  .pf-sidenav,
-  .pf-sidenav[data-open='false'] {
+  .pf-sidenav {
     display: block;
     position: sticky;
     top: var(--pf-topbar-h);
     align-self: start;
-    height: calc(100vh - var(--pf-topbar-h));
+    height: calc(100dvh - var(--pf-topbar-h));
     overflow-y: auto;
     border-bottom: 0;
     border-right: 1px solid var(--pf-border);
@@ -1111,6 +1126,232 @@ html {
   }
   .pf-main {
     padding: var(--pf-space-6) var(--pf-space-8);
+  }
+}
+
+/* ---------- Barra inferior y cajón «Más» (change refine-mobile-navigation, M-11, M-12) ---------- */
+
+.pf-bottombar {
+  display: none;
+}
+@media (width < 48em) {
+  .pf-bottombar {
+    display: block;
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 25;
+    box-sizing: border-box;
+    /* Por encima del área que el sistema reserva para los gestos (`viewport-fit=cover`). */
+    height: calc(var(--pf-bottombar-h) + env(safe-area-inset-bottom, 0px));
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    background: var(--pf-bg);
+    border-block-start: 1px solid var(--pf-border);
+  }
+  .pf-bottombar ul {
+    display: flex;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-bottombar li {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 2.75rem;
+  }
+  .pf-bottombar-link {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: var(--pf-space-1) var(--pf-space-2);
+    border: 0;
+    /* El indicador de la sección actual es un borde: sobrevive a los colores forzados. */
+    border-block-start: 0.1875rem solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--pf-fg-muted);
+    font-size: var(--pf-text-xs);
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .pf-bottombar-link:hover {
+    background: transparent;
+    color: var(--pf-fg);
+  }
+  .pf-bottombar-link[aria-current='page'],
+  .pf-bottombar-link.is-current {
+    border-block-start-color: currentColor;
+    color: var(--pf-primary);
+    font-weight: 600;
+  }
+  .pf-bottombar-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pf-bottombar-plus {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--pf-radius-full);
+    background: var(--pf-primary);
+    color: var(--pf-primary-fg);
+    font-size: var(--pf-text-lg);
+    line-height: 1;
+  }
+  /* Con el teclado virtual abierto la barra se oculta (un campo con foco): no queda sobre el teclado ni tapa el campo. */
+  .pf-shell:has(
+      :is(
+        input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit']),
+        select,
+        textarea
+      ):focus
+    )
+    .pf-bottombar {
+    display: none;
+  }
+  /* El foco y el último contenido no quedan bajo la barra (WCAG 2.4.11). */
+  html:has(.pf-bottombar) {
+    scroll-padding-bottom: calc(var(--pf-bottombar-h) + env(safe-area-inset-bottom, 0px) + var(--pf-space-2));
+  }
+  .pf-shell:has(.pf-bottombar) .pf-main {
+    padding-block-end: calc(var(--pf-space-4) + var(--pf-bottombar-h) + env(safe-area-inset-bottom, 0px));
+  }
+  /* Los avisos (capa superior) se apoyan sobre la barra, no debajo. */
+  .pf-shell:has(.pf-bottombar) .pf-notices-list {
+    inset-block-end: calc(var(--pf-bottombar-h) + env(safe-area-inset-bottom, 0px) + var(--pf-space-4));
+  }
+}
+
+.pf-drawer {
+  box-sizing: border-box;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: min(80dvh, 40rem);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--pf-border);
+  border-block-end: 0;
+  border-radius: var(--pf-radius-lg) var(--pf-radius-lg) 0 0;
+  background: var(--pf-bg);
+  color: var(--pf-fg);
+  box-shadow: var(--pf-shadow-overlay);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.pf-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.pf-drawer::backdrop {
+  background: rgb(15 23 42 / 0.5);
+}
+.pf-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pf-space-3);
+  padding: var(--pf-space-2) var(--pf-space-4);
+  border-block-end: 1px solid var(--pf-border);
+}
+.pf-drawer-title {
+  margin: 0;
+  font-size: var(--pf-text-lg);
+}
+.pf-drawer-close {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.pf-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--pf-space-3) var(--pf-space-3) calc(var(--pf-space-3) + env(safe-area-inset-bottom, 0px));
+}
+.pf-drawer-ws {
+  margin-block-end: var(--pf-space-3);
+  padding-inline: var(--pf-space-3);
+  flex-wrap: wrap;
+}
+.pf-drawer-ws label {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+.pf-drawer-ws select {
+  flex: 1 1 12rem;
+  max-width: none;
+}
+
+/* Entrada y salida de la capa superior (M-27): el cajón, el diálogo de confirmación y los avisos. `@starting-style` y
+   `transition-behavior` son Newly (D500): sin soporte, aparecen sin animación y siguen operables. Con movimiento
+   reducido no hay transición ni desplazamiento. El cajón desvanece y desplaza; el diálogo de confirmación y los avisos
+   solo se desplazan: una opacidad parcial al abrirlos haría fallar el contraste de un análisis axe lanzado al abrir.
+   La salida se ve en el cajón, que persiste en el documento; los otros dos se montan al abrirse. */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-drawer {
+    transition:
+      opacity 150ms ease-out,
+      transform 200ms ease-out,
+      overlay 200ms ease-out,
+      display 200ms ease-out;
+    transition-behavior: allow-discrete;
+  }
+  .pf-confirm-dialog,
+  .pf-notices-list {
+    transition:
+      transform 200ms ease-out,
+      overlay 200ms ease-out,
+      display 200ms ease-out;
+    transition-behavior: allow-discrete;
+  }
+  .pf-drawer::backdrop,
+  .pf-confirm-dialog::backdrop {
+    transition:
+      opacity 200ms ease-out,
+      overlay 200ms ease-out,
+      display 200ms ease-out;
+    transition-behavior: allow-discrete;
+  }
+  .pf-drawer:not([open]) {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  .pf-confirm-dialog:not([open]) {
+    transform: translateY(1rem);
+  }
+  .pf-drawer:not([open])::backdrop,
+  .pf-confirm-dialog:not([open])::backdrop {
+    opacity: 0;
+  }
+  .pf-notices-list[popover]:not(:popover-open) {
+    display: none;
+    transform: translateY(1rem);
+  }
+  @starting-style {
+    .pf-drawer[open] {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+    .pf-confirm-dialog[open],
+    .pf-notices-list:popover-open {
+      transform: translateY(1rem);
+    }
+    .pf-drawer[open]::backdrop,
+    .pf-confirm-dialog[open]::backdrop {
+      opacity: 0;
+    }
   }
 }
 
@@ -1426,9 +1667,11 @@ html {
   .pf-sort-icon {
     display: none;
   }
-  /* Navegación del marco: no se imprime (sin la barra inferior, que llega con el change 80). */
+  /* Navegación del marco: no se imprime. */
   .pf-topbar,
   .pf-sidenav,
+  .pf-bottombar,
+  .pf-drawer,
   .pf-skip {
     display: none;
   }
