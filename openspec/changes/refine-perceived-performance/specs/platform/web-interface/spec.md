@@ -77,7 +77,7 @@ Trace: NFR-USAB-101, NFR-USAB-102, NFR-USAB-105, NFR-USAB-006 · Priority: Shoul
 
 #### Scenario: Valor exacto de un punto del gráfico
 - **CUANDO** el OWNER abre el reporte de gastos con un mes de 1234.56 BOB
-- **ENTONCES** la tabla alternativa del gráfico muestra «Bs 1.234,56» para ese mes
+- **ENTONCES** la tabla alternativa del gráfico muestra «1.234,56 BOB» para ese mes, con el código de la moneda como el resto de las tablas de reportes
 
 #### Scenario: Sin explicaciones solo en el atributo de título
 - **CUANDO** se revisan los componentes de la interfaz

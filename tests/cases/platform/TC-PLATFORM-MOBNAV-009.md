@@ -26,10 +26,10 @@ steps:
   - "el OWNER abre Inicio a 1280 × 800"
 expected_result:
   - "los encabezados Día a día, Planificar, Analizar, Organizar y Ajustes aparecen en ese orden"
-  - "Transacciones está bajo Día a día y Reportes bajo Analizar"
+  - "Transacciones está bajo Día a día, Reportes y Gastos atípicos bajo Analizar, Flujo de caja bajo Planificar y Clasificación bajo Organizar (D525)"
   - "la navegación es un landmark con nombre"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-009 — La barra lateral muestra las secciones con los grupos de docs/28
@@ -44,7 +44,7 @@ Verifica el requirement «Secciones agrupadas en la barra lateral» del change `
 Dado OWNER con sesión
 Cuando el OWNER abre Inicio a 1280 × 800
 Entonces los encabezados Día a día, Planificar, Analizar, Organizar y Ajustes aparecen en ese orden
-  Y Transacciones está bajo Día a día y Reportes bajo Analizar
+  Y Transacciones está bajo Día a día, Reportes y Gastos atípicos bajo Analizar, Flujo de caja bajo Planificar y Clasificación bajo Organizar
   Y la navegación es un landmark con nombre
 ```
 

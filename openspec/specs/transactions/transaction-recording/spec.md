@@ -329,7 +329,7 @@ Trace: FR-DEBT-013, FR-TRANSACTIONS-009, INV-021 · Priority: Should
 - **ENTONCES** la nota queda registrada y el asiento del cargo no cambia
 
 ### Requirement: Edición descriptiva de transacciones administradas desde la pantalla
-El detalle de una transacción de desembolso o de pago de préstamo no anulada DEBE (MUST) ofrecer a los roles con edición editar su descripción y sus notas desde la pantalla, sin mostrar campos financieros. El de un cargo de tarjeta DEBE (MUST) ofrecer editar su descripción, notas, tags y contraparte, con el monto, la cuenta, la fecha, la moneda y la categoría de sus porciones visibles como solo lectura e indicando la tarjeta que lo administra. Guardar esos datos NO DEBE (MUST NOT) crear, modificar ni revertir asientos. Un VIEWER y una transacción anulada NO DEBEN (MUST NOT) ofrecer la edición.
+El detalle de una transacción de desembolso o de pago de préstamo no anulada DEBE (MUST) ofrecer a los roles con edición editar su descripción y sus notas desde la pantalla, sin mostrar campos financieros. El de un cargo de tarjeta DEBE (MUST) ofrecer editar su descripción, notas y contraparte, y NO DEBE (MUST NOT) ofrecer editar sus tags, que viven en las porciones administradas por la tarjeta (D531). El monto, la cuenta, la fecha, la moneda y la categoría de sus porciones DEBEN (MUST) verse como solo lectura, indicando la tarjeta que lo administra. Guardar esos datos NO DEBE (MUST NOT) crear, modificar ni revertir asientos. Un VIEWER y una transacción anulada NO DEBEN (MUST NOT) ofrecer la edición.
 Trace: FR-DEBT-002, FR-DEBT-007, FR-DEBT-013, FR-TRANSACTIONS-009 · Priority: Should
 
 #### Scenario: Nota en un pago de préstamo desde la pantalla

@@ -14,7 +14,7 @@ La interfaz responde a tiempo, pero no siempre lo parece ni lo comunica: los cam
 - **Tamaño de texto del sistema (M-24):** breakpoints en em; `nowrap` solo en montos, fechas y códigos.
 - **Campos que crecen (M-05):** `field-sizing: content` (Newly 2026-06-16) dentro de `@supports`, con alto mínimo y máximo.
 - **Medición con procesador lento:** filas informativas con la CPU ralentizada ×4 (pregunta 4 de [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md)).
-- **M-29 condicionado:** `@view-transition { navigation: auto }` solo si se mantiene la navegación por documento (preguntas 5 y 6 de docs/85); si no, el requirement se retira antes de archivar.
+- **M-29 (habilitado por D521 y D522, docs/86):** `@view-transition { navigation: auto }` solo si se mantiene la navegación por documento (preguntas 5 y 6 de docs/85); si no, el requirement se retira antes de archivar.
 - **Fuera de alcance:** ceder el hilo o mover cálculo al servidor (no hay incumplimiento medido), paginar la vista previa del import (descartado en el 81), navegación del cliente (84), speculation rules (M-32), `popover="hint"`, interest invokers, anchor positioning, `<meta name="text-scale">` y volver la medición un gate de CI.
 
 ## Capabilities

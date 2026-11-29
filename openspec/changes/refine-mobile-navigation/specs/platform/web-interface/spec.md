@@ -26,7 +26,7 @@ Trace: NFR-USAB-006, NFR-USAB-106, NFR-USAB-102 · Priority: Should
 - **ENTONCES** «Más» muestra la marca de sección actual y su nombre accesible incluye "Reportes"
 
 ### Requirement: Cajón «Más» con las secciones agrupadas
-«Más» DEBE (MUST) abrir un cajón modal con nombre que lista las demás secciones habilitadas, agrupadas bajo los encabezados Día a día, Planificar, Analizar, Organizar y Ajustes, con la sección actual marcada. Mientras está abierto, el resto de la página NO DEBE (MUST NOT) ser alcanzable con el teclado ni con el puntero. Escape, el botón «Cerrar» o un toque fuera del cajón DEBEN (MUST) cerrarlo y devolver el foco a «Más». Elegir una sección DEBE (MUST) abrirla y no dejar el cajón abierto. El cajón NO DEBE (MUST NOT) tener violaciones serias ni críticas de accesibilidad.
+«Más» DEBE (MUST) abrir un cajón modal con nombre que lista las demás secciones habilitadas, agrupadas bajo los encabezados Día a día, Planificar, Analizar, Organizar y Ajustes, con la sección actual marcada. Flujo de caja DEBE (MUST) ir en Planificar, Gastos atípicos en Analizar y Clasificación en Organizar. Mientras está abierto, el resto de la página NO DEBE (MUST NOT) ser alcanzable con el teclado ni con el puntero. Escape, el botón «Cerrar» o un toque fuera del cajón DEBEN (MUST) cerrarlo y devolver el foco a «Más». Elegir una sección DEBE (MUST) abrirla y no dejar el cajón abierto. El cajón NO DEBE (MUST NOT) tener violaciones serias ni críticas de accesibilidad.
 Trace: NFR-USAB-102, NFR-USAB-101, NFR-USAB-006 · Priority: Should
 
 #### Scenario: Abrir el cajón
@@ -49,7 +49,7 @@ Trace: NFR-USAB-102, NFR-USAB-101 · Priority: Should
 #### Scenario: Barra lateral agrupada
 - **CUANDO** el OWNER abre Inicio con un ancho de 1280 px
 - **ENTONCES** la barra lateral muestra los encabezados Día a día, Planificar, Analizar, Organizar y Ajustes, en ese orden
-- **Y** Transacciones aparece bajo Día a día y Reportes bajo Analizar
+- **Y** Transacciones aparece bajo Día a día, Reportes y Gastos atípicos bajo Analizar, Flujo de caja bajo Planificar y Clasificación bajo Organizar
 
 ### Requirement: Alto de pantalla dinámico y áreas seguras
 El marco de la aplicación DEBE (MUST) ocupar el alto visible real de la pantalla aunque cambie el tamaño de la barra del navegador. La barra inferior DEBE (MUST) quedar por encima del área que el sistema reserva para gestos o para la muesca. Un elemento con foco NO DEBE (MUST NOT) quedar tapado, ni siquiera en parte, por la barra inferior ni por la superior.

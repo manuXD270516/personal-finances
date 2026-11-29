@@ -326,8 +326,8 @@ Trace: NFR-USAB-101 · Priority: Should
 En pantallas angostas las tablas DEBEN (MUST) conservar su estructura de filas, columnas y encabezados para las tecnologías de asistencia y desplazarse a lo ancho dentro de su propia región. NO DEBEN (MUST NOT) convertirse en listas apiladas ni producir desplazamiento horizontal de la página.
 Trace: NFR-USAB-006, NFR-USAB-107, NFR-USAB-108 · Priority: Should
 
-#### Scenario: Transacciones a 360 px
-- **CUANDO** el OWNER abre Transacciones con un ancho de 360 px
+#### Scenario: Cronograma de un préstamo a 360 px
+- **CUANDO** el OWNER abre con un ancho de 360 px el cronograma de un préstamo, una tabla con más columnas que las que entran
 - **ENTONCES** las tecnologías de asistencia reciben una tabla con encabezados de columna y filas
 - **Y** la página no se desplaza a lo ancho; solo la región de la tabla lo hace
 

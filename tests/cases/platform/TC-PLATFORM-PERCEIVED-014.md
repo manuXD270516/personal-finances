@@ -26,9 +26,9 @@ input: {}
 steps:
   - "el OWNER abre el reporte de gastos con un mes de 1234.56 BOB"
 expected_result:
-  - "la tabla alternativa del gráfico muestra «Bs 1.234,56» para ese mes"
+  - "la tabla alternativa del gráfico muestra «1.234,56 BOB» para ese mes"
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-PERCEIVED-014 — Valor exacto de un punto del gráfico
@@ -42,9 +42,10 @@ Verifica el requirement «Explicaciones accesibles sin depender del puntero» de
 ```gherkin
 Dado OWNER con sesión y gastos que suman 1234.56 BOB en un mes
 Cuando el OWNER abre el reporte de gastos con un mes de 1234.56 BOB
-Entonces la tabla alternativa del gráfico muestra «Bs 1.234,56» para ese mes
+Entonces la tabla alternativa del gráfico muestra «1.234,56 BOB» para ese mes
 ```
 
 ## Notas
 
 - Change `refine-perceived-performance` (lote L7 de docs/78; decisiones en docs/79, preguntas en docs/85). Lo implementa el agente `frontend` (D512). Datos ficticios; ningún dato real del owner.
+- 2026-11-29 (D523, docs/86): el valor esperado es «1.234,56 BOB», con el código ISO de las tablas de reportes (docs/28 § 8.2); la implementación ya lo mostraba así.

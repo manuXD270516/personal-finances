@@ -40,6 +40,7 @@ Las secciones de fases no habilitadas no se muestran (feature flags por fase). I
 - **Desktop**: sidebar izquierda colapsable con grupos (Día a día: Inicio, Transacciones, Cuentas · Planificar: Plan, Recurrentes, Metas, Deudas · Analizar: Reportes, Pronóstico, Cripto & FX · Organizar: Documentos, Reglas · Ajustes). Selector de workspace arriba; búsqueda global / command palette `Ctrl+K`.
 - **Contador "por aprobar"** (Phase 3, `add-recurrence-engine`): el ítem **Recurrentes** de la sidebar muestra el número de ocurrencias `DUE`/`OVERDUE` de definiciones en modo `PENDING_APPROVAL`; los modos `AUTO_CREATE` y `NOTIFY_ONLY` no cuentan (D114).
 - **Mobile**: bottom navigation de 5 ítems: **Inicio · Transacciones · [＋] · Plan · Más**; el botón central abre el quick add. "Más" lista el resto.
+- **Modelo de navegación (as-built, D521):** cada cambio de sección carga un documento nuevo (enlaces `<a href>` con el prefijo de idioma; sin `next/link`). La medición del change `adopt-client-navigation` (`tests/e2e/specs/navigation.spec.ts`, proyecto `inp`) dio, en un teléfono modesto emulado («Fast 4G» y CPU ×4), medianas de 1 386 a 1 718 ms hasta el contenido propio y de 1 397 a 1 745 ms de LCP, por debajo de los 2.5 s de NFR-PERF-004, así que no se migra. El paso entre documentos lleva la transición de M-29 (`@view-transition`, change `refine-perceived-performance`) como mejora progresiva.
 
 ### 2.2 Sitemap
 
