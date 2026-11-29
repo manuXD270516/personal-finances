@@ -57,9 +57,9 @@ Estado de `origin/main` (2026-11-27):
 
 Sin migraciones de datos ni de contratos. Etapa 1 en un PR propio (solo `tests/e2e`). Etapa 2, si corresponde, en varios PR dentro de la rama del change, por dominio (marco y navegación, transacciones, plan, reportes, deudas, el resto), cada uno con sus specs E2E ajustados; vuelta atrás: revertir el PR del dominio (los `<a>` y `AppLink` conviven sin conflicto).
 
-## Preguntas abiertas
+## Respuestas del owner (2026-11-29)
 
-En [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md):
+En [docs/86](../../../docs/86-ui-lotes-y-seguimientos-decisions.md):
 
-5. **¿Se hace el change 84 y con qué alcance?** Bloquea los grupos 5 a 7 de este change (la etapa 1 no espera). Recomendación: (B) medir primero y migrar solo si el perfil de teléfono modesto incumple NFR-PERF-004.
-6. **M-29 si se mantiene la navegación por documento** (no bloquea este change).
+- **Pregunta 5 de docs/85 → D521.** Opción (B) con el resultado de la etapa 1: el perfil de teléfono modesto no supera 2.5 s en ningún destino (tarea 4.1), así que **no se migra** y D511 se cierra con la navegación por documento completo. Se retiraron del delta los requirements «Navegación entre secciones sin recargar el documento», «Foco y anuncio al cambiar de sección», «Historial y posición de desplazamiento», «Documento nuevo al cambiar de contexto» y «Sesión y seguridad en la navegación sin documento nuevo»; TC-PLATFORM-CLIENTNAV-003..014 pasaron a `deprecated`. Las decisiones 3 a 9 de este design quedan como referencia para un change futuro, si una medición posterior incumple el objetivo.
+- **Pregunta 6 de docs/85 → D522.** M-29 entra en el change 83 (grupo 6) como mejora progresiva.

@@ -2,7 +2,7 @@
 
 ## Why
 
-Cada cambio de sección carga un documento nuevo: React se rehidrata, el marco se vuelve a montar y se vuelve a pedir el perfil (`/me`). docs/78 (P12, § 11.1 punto 6) propuso migrar a la navegación del cliente de Next (`next/link`) y el owner lo dejó como change aparte **después de medir INP y navegación** (D511, [docs/79](../../../docs/79-ui-ux-modern-web-decisions.md)). El change 81 midió solo INP: con 2 000 filas, ninguna mediana local supera los 200 ms de NFR-PERF-004 (abrir fila 200 ms, filtrar 136 ms, aprobar 72 ms, edición masiva 30 ms), y esas interacciones no mejoran con `next/link` porque ocurren dentro de una página. **La navegación entre secciones no se midió.** Migrar es de esfuerzo L, toca unas 200 anclas y los specs E2E que esperan `ready`, y excluye M-29. Con los datos de hoy la migración completa no se justifica, así que este change se propone **reducido**: primero medir la navegación con el objetivo de NFR-PERF-004 y migrar solo si incumple. La decisión queda para el owner (pregunta 5 de [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md), bloqueante para la etapa 2).
+Cada cambio de sección carga un documento nuevo: React se rehidrata, el marco se vuelve a montar y se vuelve a pedir el perfil (`/me`). docs/78 (P12, § 11.1 punto 6) propuso migrar a la navegación del cliente de Next (`next/link`) y el owner lo dejó como change aparte **después de medir INP y navegación** (D511, [docs/79](../../../docs/79-ui-ux-modern-web-decisions.md)). El change 81 midió solo INP: con 2 000 filas, ninguna mediana local supera los 200 ms de NFR-PERF-004 (abrir fila 200 ms, filtrar 136 ms, aprobar 72 ms, edición masiva 30 ms), y esas interacciones no mejoran con `next/link` porque ocurren dentro de una página. **La navegación entre secciones no se midió.** Migrar es de esfuerzo L, toca unas 200 anclas y los specs E2E que esperan `ready`, y excluye M-29. Con los datos de hoy la migración completa no se justifica, así que este change se propone **reducido**: primero medir la navegación con el objetivo de NFR-PERF-004 y migrar solo si incumple. La decisión fue del owner (pregunta 5 de [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md)). **Resultado (2026-11-29, D521 en [docs/86](../../../docs/86-ui-lotes-y-seguimientos-decisions.md)):** la etapa 1 mostró que el teléfono modesto no supera 2.5 s en ningún destino, así que no se migra y la etapa 2 se retiró del delta.
 
 ## What Changes
 
@@ -18,11 +18,11 @@ Cada cambio de sección carga un documento nuevo: React se rehidrata, el marco s
 Ninguna.
 
 ### Modified Capabilities
-- `platform/web-interface`: 6 ADDED (1 Should, 5 Could): medición de la navegación (etapa 1) y, condicionados, navegación sin recargar, foco y anuncio, historial y desplazamiento, documento nuevo al cambiar de contexto, y sesión y seguridad en la navegación del cliente.
+- `platform/web-interface`: 1 ADDED (Should): medición de la navegación entre secciones (etapa 1). Los 5 requirements Could de la etapa 2 se retiraron por D521.
 
 ## Impact
 
-**Specs impactadas:** `platform/web-interface` (6 ADDED). Lee sin modificar: `identity/authentication` (sesión del BFF, cierre de sesión), `identity/workspace-membership` (cambio de workspace) y `security/access-control` (CSP con nonce).
+**Specs impactadas:** `platform/web-interface` (1 ADDED; la etapa 2 se retiró por D521). Lee sin modificar: `identity/authentication` (sesión del BFF, cierre de sesión), `identity/workspace-membership` (cambio de workspace) y `security/access-control` (CSP con nonce).
 
 **Componentes/contextos impactados:** etapa 1: solo `tests/e2e` (`src/navigation-timing.ts`, `specs/navigation.spec.ts`, proyecto `inp`). Etapa 2: `apps/web` (capa interface): `src/ui/common/AppLink.tsx` (nuevo), las anclas internas de `src/ui`, `AppFrame.tsx` (avisos y foco), `session-context.tsx`, los formularios con `location.assign` y `tests/e2e` (`helpers.ts`, `finance.ts` y los specs que esperan `ready`). Ningún contexto de dominio.
 
@@ -34,7 +34,7 @@ Ninguna.
 
 **Migraciones requeridas:** ninguna.
 
-**Test cases:** AÑADIDOS — TC-PLATFORM-CLIENTNAV-001..014 (14; 003..014 condicionados a la etapa 2). MODIFICADOS — ninguno. DEPRECADOS — ninguno (003..014 pasarían a `deprecated` si no se migra).
+**Test cases:** AÑADIDOS — TC-PLATFORM-CLIENTNAV-001 y -002 (automatizados). MODIFICADOS — ninguno. DEPRECADOS — TC-PLATFORM-CLIENTNAV-003..014 (12; etapa 2 retirada por D521).
 
 **Impacto de regresión:** etapa 1: nulo (solo pruebas fuera del job de PR). Etapa 2: alto: cambia cómo se navega en toda la app y obliga a ajustar los specs E2E que esperan `ready`. Mitigación: migración por dominio en PR separados, suite completa dos veces, WebKit del job `e2e` y los TC de aislamiento de workspace y de sesión vencida.
 

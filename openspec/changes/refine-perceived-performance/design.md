@@ -46,7 +46,7 @@ Estado relevante de `origin/main` (2026-11-27):
 7. **Tamaño de texto del sistema (M-24).** Los breakpoints de `globals.css` pasan de px a em (base 16 px: 640 px → 40em, etc.); los `white-space: nowrap` de bloques de texto se quitan y se conservan en montos, fechas y códigos. Coordinación con el change 80 (L4, bloqueado): si 80 se implementa antes, sus breakpoints nuevos también se convierten aquí; si se implementa después, la tarea de este change deja una nota en el design del 80 para que los escriba en em. La prueba de 200 % no inyecta estilos (la CSP bloquea `page.addStyleTag` con estilos en línea): usa `Page.setFontSizes` de CDP con la fuente estándar en 32 px, que imita el ajuste de tamaño de texto del navegador. Las media queries en em se resuelven contra ese tamaño inicial, que es justo lo que se quiere; el zoom de página o el factor de escala del dispositivo no sirven porque escalan todo.
 8. **Campos que crecen (M-05).** `@supports (field-sizing: content) { textarea { field-sizing: content; min-block-size: 3lh; max-block-size: 12lh } }` (Newly 2026-06-16; `lh` es Widely). Sin soporte, la regla actual de alto fijo y `overflow: auto` no cambia. Test estático: la regla está dentro del `@supports` y la regla de base no cambió.
 9. **Medición con procesador lento (pregunta 4 de docs/85, recomendación A).** `inp.spec.ts` repite los cuatro flujos con `Emulation.setCPUThrottlingRate({ rate: 4 })` de CDP (solo Chromium) y agrega una columna al informe. Informativa: nunca falla. Si el owner elige otra opción, el requirement «Medición de la respuesta con un procesador lento» se retira del delta antes de archivar o se transforma según la respuesta.
-10. **Transición entre documentos (M-29), condicionada.** D511 la deja fuera mientras no se resuelva el change 84. Si la resolución mantiene la navegación por documento (pregunta 5 de docs/85, opción A, u opción B con la medición del 84 dentro del objetivo), se agrega en `globals.css` `@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }` (Limited: en navegadores sin soporte no pasa nada; sin script, sin cambio de CSP). Si el 84 migra a navegación del cliente, el requirement «Transición entre secciones por documento» se retira del delta antes de archivar, sus TC (023 y 024) pasan a `deprecated` y la regla no se escribe (quedaría inerte). El grupo 6 de tareas espera esa respuesta; el resto del change no.
+10. **Transición entre documentos (M-29), habilitada el 2026-11-29 (D521 y D522, [docs/86](../../../docs/86-ui-lotes-y-seguimientos-decisions.md)).** D511 la deja fuera mientras no se resuelva el change 84. Si la resolución mantiene la navegación por documento (pregunta 5 de docs/85, opción A, u opción B con la medición del 84 dentro del objetivo), se agrega en `globals.css` `@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }` (Limited: en navegadores sin soporte no pasa nada; sin script, sin cambio de CSP). Si el 84 migra a navegación del cliente, el requirement «Transición entre secciones por documento» se retira del delta antes de archivar, sus TC (023 y 024) pasan a `deprecated` y la regla no se escribe (quedaría inerte). El grupo 6 de tareas espera esa respuesta; el resto del change no.
 
 ## Riesgos / Trade-offs
 
@@ -60,10 +60,12 @@ Estado relevante de `origin/main` (2026-11-27):
 
 Sin migraciones de datos ni de contratos. Vuelta atrás: revertir el PR. Se puede partir en tres PR dentro de la rama: (1) consultas en pausa, prioridad baja, legibilidad, breakpoints y campos que crecen; (2) `InfoTip` e inventario de `title`; (3) transiciones con la medición (y M-29 si la pregunta 5 lo habilita).
 
-## Preguntas abiertas
+## Respuestas del owner (2026-11-29)
 
-En [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md):
+En [docs/86](../../../docs/86-ui-lotes-y-seguimientos-decisions.md), con la recomendación de cada pregunta de [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md):
 
-4. **Margen de «abrir fila» y medición con procesador lento** (no bloquea; recomendación A).
-5. **¿Se hace el change 84?** Bloquea solo el grupo 6 de este change (M-29).
-6. **M-29 si se mantiene la navegación por documento** (no bloquea; depende de la 5).
+- **4 → D520.** No se optimiza dentro de este change; la columna con la CPU ×4 ya está en la medición (tarea 7.7).
+- **5 → D521** y **6 → D522.** La navegación sigue por documento (el change 84 no migra) y M-29 entra aquí: el grupo 6 queda habilitado.
+- **7 → D523.** La tabla alternativa conserva el código ISO; el scenario «Valor exacto de un punto del gráfico» y TC-PLATFORM-PERCEIVED-014 dicen «1.234,56 BOB».
+- **8 → D524.** La optimización de «abrir fila» y «filtrar» con la CPU ×4 va en el change 87 `refine-preview-interaction-cpu4`, que se archiva después de este.
+- **Breakpoints del change 80 (nota de la decisión 7):** el change 80 escribe sus cortes en em (768 px → 48em, 640 px → 40em); la nota quedó en su design.

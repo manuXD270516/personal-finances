@@ -62,10 +62,10 @@ Estado de `origin/main` (2026-11-27):
 
 Sin migraciones de datos ni de contratos. Archivos nuevos y un componente; vuelta atrás: revertir el PR (las apps ya instaladas siguen abriendo el sitio como acceso directo). Se puede partir en dos PR dentro de la rama: (1) manifiesto, botón, pruebas con íconos de marcador de posición **no fusionado a `main`** hasta tener los definitivos, o (2) todo junto cuando el owner apruebe los íconos.
 
-## Preguntas abiertas
+## Preguntas abiertas y respuestas
 
 En [docs/85](../../../docs/85-ui-lotes-l6-l7-questions.md):
 
-1. **Diseño de los íconos** (bloquea las tareas 5.2 y 5.3; sin ellas el change no se puede archivar).
-2. **Dominio definitivo antes de instalar** (no bloquea la implementación).
-3. **Ayuda para instalar en iPhone** (no bloquea).
+1. **Diseño de los íconos:** contestada el 2026-11-29 (D517, [docs/86](../../../docs/86-ui-lotes-y-seguimientos-decisions.md), opción A). El agente `ui-ux` diseña un monograma simple sobre el color primario con su fuente SVG en `src/ui/brand/app-icon.svg`; el agente `frontend` genera los PNG con `node apps/web/scripts/generate-app-icons.mjs`; el owner aprueba la captura en el PR antes de fusionar.
+2. **Dominio definitivo antes de instalar:** confirmada la opción A ya aplicada (D518).
+3. **Ayuda para instalar en iPhone:** confirmada la opción B ya aplicada (D519).
