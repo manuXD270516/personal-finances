@@ -524,7 +524,7 @@ async function installRevealProbe(page: Page): Promise<void> {
     const w = window as unknown as RevealWindow;
     w.__pfReveal = { viewTransition: false, violations: [] };
     window.addEventListener('pagereveal', (e) => {
-      w.__pfReveal!.viewTransition = (e as Event & { viewTransition?: unknown }).viewTransition != null;
+      w.__pfReveal!.viewTransition = Boolean((e as Event & { viewTransition?: unknown }).viewTransition);
     });
     document.addEventListener('securitypolicyviolation', (e) => {
       w.__pfReveal!.violations.push(`${e.effectiveDirective} ${e.blockedURI}`);
