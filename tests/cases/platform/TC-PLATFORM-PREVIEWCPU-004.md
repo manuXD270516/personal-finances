@@ -12,9 +12,11 @@ invariants: []
 priority: high
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/imports/preview-rows.test.tsx
+  - tests/e2e/specs/import-preview-cpu.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["imports", "preview", "regression"]

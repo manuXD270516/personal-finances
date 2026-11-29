@@ -182,6 +182,8 @@ Funciones que esta propuesta quiere usar y su estado según las guías:
 
 **Estado (2026-11-27, change 83).** M-31 implementado: los cinco sondeos usan `createVisiblePoller` y los contadores piden `priority: 'low'`. Con la CPU ×4 la mediana de INP de tres corridas locales es 736 ms al abrir una fila y 640 ms al filtrar (por encima del aviso de 500 ms), 144 ms al aprobar y 136 ms en la edición masiva; sirve de dato para la pregunta 4 de docs/85 (opción B).
 
+**Estado (2026-11-29, change 87 `refine-preview-interaction-cpu4`, D524).** M-30 con la CPU ×4 cerrado para la vista previa del import: las filas de la tabla son un componente memorizado (decidir una fila vuelve a dibujar solo esa fila) y recargar la lista ya no desmonta la tabla (se ve el resultado anterior entero hasta que llega el nuevo). Mediana de tres corridas locales con 2 000 filas, escritorio / CPU ×4: abrir fila 48 / 248 ms (antes 128 / 736), filtrar 16 / 56 ms (antes 96 / 640), aprobar 48 / 136 ms y edición masiva 32 / 144 ms. Los dos flujos con CPU ×4 quedan por debajo del objetivo de 500 ms; sin paginar ni virtualizar.
+
 ### 5.8 Instalación (PWA)
 
 | ID | Guía | Estado | Brecha (archivo:línea) | Impacto para el usuario | Mejora | Prio | Esf. |

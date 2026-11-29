@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FinanceApiError, type ApiProblemBody } from '../../bff/finance-api-client';
 import { ProblemMessage } from '../../errors/ProblemMessage';
 import { problemMessage } from '../../errors/error-messages';
@@ -179,10 +179,11 @@ export function ReviewStep({
         'PATCH',
         `${importPath(base, job.id)}/rows/${row.id}`,
         { decision },
-        { ifMatch: job.version, contentType: 'application/json' },
+        { ifMatch: versionRef.current, contentType: 'application/json' },
       );
       const result = r.data;
       if (result) {
+        versionRef.current = result.version;
         setRows((prev) => applyDecision(prev, result));
         onJobChange({ ...job, version: result.version, counters: result.counters });
         const s = await api.get<ImportPreview>(summaryPath(base, job.id));
@@ -197,6 +198,25 @@ export function ReviewStep({
       setRefocus(decisionButtonId(row.id, decision));
     }
   }
+
+  // Manejador estable (change refine-preview-interaction-cpu4): las filas memorizadas de la tabla no se vuelven a dibujar
+  // cuando cambia la versión del import o el estado de la pantalla; siempre llama a la última `decide` confirmada.
+  const decideRef = useRef(decide);
+  useEffect(() => {
+    decideRef.current = decide;
+  });
+  // Las decisiones seguidas se encolan: cada una usa la versión que dejó la anterior (si no, la segunda enviaría un
+  // `If-Match` viejo y el servidor la rechazaría con 412 al decidir varias filas sin esperar).
+  const versionRef = useRef(job.version);
+  useEffect(() => {
+    versionRef.current = job.version;
+  }, [job.version]);
+  const decideQueue = useRef<Promise<void>>(Promise.resolve());
+  const onDecide = useCallback((row: ImportPreviewRow, decision: ImportRowDecision) => {
+    decideQueue.current = decideQueue.current
+      .then(() => decideRef.current(row, decision))
+      .catch(() => undefined);
+  }, []);
 
   /** Edición de una fila (`PATCH` con `If-Match`): el resultado trae la fila completa y los conteos nuevos. */
   async function edit(row: ImportPreviewRow, patch: RowPatch) {
@@ -450,65 +470,73 @@ export function ReviewStep({
         </p>
       ) : null}
 
-      {loading ? (
+      {loading && rows.length === 0 ? (
         <p aria-busy="true">{f.t('loading')}</p>
       ) : rows.length === 0 ? (
         <p style={mutedStyle} data-testid="import-no-rows">
           {f.t('review.empty')}
         </p>
       ) : (
-        <PreviewTable
-          rows={rows}
-          f={f}
-          status={job.status}
-          canEdit={ctx.canEdit}
-          busyRowId={busyRow}
-          onDecide={(row, decision) => void decide(row, decision)}
-          renderExtras={
-            pipeline
-              ? (row) =>
-                  !row.suggestedCategory && !hasPipelineData(row) ? null : (
-                    <>
-                      {row.suggestedCategory ? (
-                        <RowSuggestion
-                          f={sf}
-                          suggestion={row.suggestedCategory}
-                          kind={(row.kind === 'INCOME' ? 'INCOME' : 'EXPENSE') as SuggestionKind}
-                          line={row.lineNumber}
-                          categoryName={categoryNameOf}
-                          counterpartyName={counterpartyNameOf}
-                          canEdit={ctx.canEdit}
-                          busy={busyRow === row.id}
-                          onAccept={() =>
-                            void edit(row, {
-                              categoryId: row.suggestedCategory!.categoryId,
-                              acceptedSuggestion: true,
-                            })
-                          }
-                        />
-                      ) : null}
-                      {hasPipelineData(row) ? (
-                        <RowDetail
-                          row={row}
-                          f={f}
-                          job={job}
-                          canEdit={ctx.canEdit}
-                          catalogs={catalogs}
-                          accountId={job.accountId}
-                          accountCurrency={
-                            catalogs.accounts.find((a) => a.id === job.accountId)?.currency ??
-                            ctx.ws.baseCurrency
-                          }
-                          busy={busyRow === row.id}
-                          error={rowErrors[row.id] || undefined}
-                          onEdit={(r, patch) => void edit(r, patch)}
-                        />
-                      ) : null}
-                    </>
-                  )
-              : undefined
-          }
-        />
+        <>
+          {/* Al recargar (filtro, lote) la tabla NO se desmonta: se ve el resultado anterior entero hasta que llega el nuevo. */}
+          {loading ? (
+            <p role="status" className="pf-sr-only">
+              {f.t('loading')}
+            </p>
+          ) : null}
+          <PreviewTable
+            rows={rows}
+            f={f}
+            status={job.status}
+            canEdit={ctx.canEdit}
+            busyRowId={busyRow}
+            onDecide={onDecide}
+            renderExtras={
+              pipeline
+                ? (row) =>
+                    !row.suggestedCategory && !hasPipelineData(row) ? null : (
+                      <>
+                        {row.suggestedCategory ? (
+                          <RowSuggestion
+                            f={sf}
+                            suggestion={row.suggestedCategory}
+                            kind={(row.kind === 'INCOME' ? 'INCOME' : 'EXPENSE') as SuggestionKind}
+                            line={row.lineNumber}
+                            categoryName={categoryNameOf}
+                            counterpartyName={counterpartyNameOf}
+                            canEdit={ctx.canEdit}
+                            busy={busyRow === row.id}
+                            onAccept={() =>
+                              void edit(row, {
+                                categoryId: row.suggestedCategory!.categoryId,
+                                acceptedSuggestion: true,
+                              })
+                            }
+                          />
+                        ) : null}
+                        {hasPipelineData(row) ? (
+                          <RowDetail
+                            row={row}
+                            f={f}
+                            job={job}
+                            canEdit={ctx.canEdit}
+                            catalogs={catalogs}
+                            accountId={job.accountId}
+                            accountCurrency={
+                              catalogs.accounts.find((a) => a.id === job.accountId)?.currency ??
+                              ctx.ws.baseCurrency
+                            }
+                            busy={busyRow === row.id}
+                            error={rowErrors[row.id] || undefined}
+                            onEdit={(r, patch) => void edit(r, patch)}
+                          />
+                        ) : null}
+                      </>
+                    )
+                : undefined
+            }
+          />
+        </>
       )}
       {nextCursor ? (
         <div>

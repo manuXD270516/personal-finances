@@ -14,6 +14,10 @@ import { inpReport, installInpObserver, readInp, resetInp, SLOW_CPU_RATE, type I
  * (`Emulation.setCPUThrottlingRate`, solo Chromium) en un segundo usuario; el informe muestra las dos columnas. La
  * mediana de tres corridas locales decide qué vistas conservan la transición (`VIEW_TRANSITION_EXCLUDED`). `PF_INP_SLOW=0`
  * omite la segunda pasada.
+ *
+ * Change refine-preview-interaction-cpu4 (D524; TC-PLATFORM-PREVIEWCPU-001..003): objetivo de 500 ms con la CPU ×4 para
+ * abrir fila y filtrar; el informe marca si se cumple (`slowGoal`) sin fallar la suite. Las medianas de tres corridas
+ * locales se anotan en la tarea 6.1.
  */
 const ROWS = Number(process.env['PF_INP_ROWS'] ?? 2000);
 const SLOW = process.env['PF_INP_SLOW'] !== '0';
@@ -58,7 +62,7 @@ async function measureFlows(
   const cdp = cpuSlowdown ? await page.context().newCDPSession(page) : undefined;
   await cdp?.send('Emulation.setCPUThrottlingRate', { rate: cpuSlowdown! });
   try {
-    // 1) Abrir una fila: decidir un posible duplicado (reescribe la tabla con todas las filas cargadas).
+    // 1) Abrir una fila: decidir un posible duplicado (con las filas memorizadas solo se vuelve a dibujar esa fila).
     await resetInp(page);
     await probable.first().getByRole('button').first().click();
     await expect(probable.first()).toHaveAttribute('data-decision', /.+/);
@@ -114,7 +118,7 @@ async function measureFlows(
   return rows;
 }
 
-test('[TC-PLATFORM-TABLES-017] [TC-PLATFORM-PERCEIVED-004] [TC-PLATFORM-PERCEIVED-005] [TC-PLATFORM-PERCEIVED-022] INP de abrir fila, filtrar, aprobar y edición masiva con 2 000 filas, con transiciones y con la CPU ×4', async ({
+test('[TC-PLATFORM-TABLES-017] [TC-PLATFORM-PERCEIVED-004] [TC-PLATFORM-PERCEIVED-005] [TC-PLATFORM-PERCEIVED-022] [TC-PLATFORM-PREVIEWCPU-001] [TC-PLATFORM-PREVIEWCPU-002] [TC-PLATFORM-PREVIEWCPU-003] INP de abrir fila, filtrar, aprobar y edición masiva con 2 000 filas, con transiciones y con la CPU ×4', async ({
   browser,
 }, testInfo) => {
   test.setTimeout(Number(process.env['PF_INP_TIMEOUT'] ?? 1_800_000));
