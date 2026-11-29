@@ -48,4 +48,5 @@
 
 - [x] 7.1 docs/78 § 5.7 (M-30) y docs/28 § 4.7 con el resultado de la medición
   - _Nota (2026-11-29):_ docs/78 § 5.7 (estado del change 87) y docs/28 § 4.7 (vista previa con 2 000 filas, filas memorizadas y mediciones).
-- [ ] 7.2 `pnpm spec:validate`, `pnpm traceability:check` y `pnpm format:check`; docs/38 y la fila 87 de docs/03 §7 con el estado del change
+- [x] 7.2 `pnpm spec:validate`, `pnpm traceability:check` y `pnpm format:check`; docs/38 y la fila 87 de docs/03 §7 con el estado del change
+  - _Nota (2026-11-29):_ `format:check`, `spec:validate`, `traceability:check` (10 advertencias ajenas, de FX), `arch:check`, `config:docs:check` y `turbo typecheck lint test build` en verde (el único fallo local, `@pf/traceability#test`, es un `EPERM` de `symlinkSync` propio de Windows sin privilegios y también falla en el checkout principal); docs/38 y la fila 87 de docs/03 §7 con el estado.
