@@ -513,3 +513,67 @@ test.describe('Campos de texto que crecen con su contenido (M-05)', () => {
     await context.close();
   });
 });
+
+interface RevealWindow {
+  __pfReveal?: { viewTransition: boolean; violations: string[] };
+}
+
+/** Registra en cada documento si `pagereveal` trae una transición y cualquier `securitypolicyviolation`. */
+async function installRevealProbe(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as RevealWindow;
+    w.__pfReveal = { viewTransition: false, violations: [] };
+    window.addEventListener('pagereveal', (e) => {
+      w.__pfReveal!.viewTransition = (e as Event & { viewTransition?: unknown }).viewTransition != null;
+    });
+    document.addEventListener('securitypolicyviolation', (e) => {
+      w.__pfReveal!.violations.push(`${e.effectiveDirective} ${e.blockedURI}`);
+    });
+  });
+}
+
+const revealState = (page: Page) => page.evaluate(() => (window as unknown as RevealWindow).__pfReveal!);
+
+async function inicioAPresupuestos(page: Page): Promise<void> {
+  await go(page, '/');
+  await expect(page.getByTestId('dashboard')).toBeVisible();
+  await page.locator('a[href$="/planificacion/presupuestos"]').first().click();
+  await expect(page.locator('#budgets-title')).toBeVisible();
+  await expect(page.getByTestId('ready')).toBeAttached();
+}
+
+test.describe('Transición entre secciones por documento (M-29)', () => {
+  test('[TC-PLATFORM-PERCEIVED-023] de Inicio a Presupuestos el documento nuevo se revela con una transición', async ({
+    browser,
+  }, testInfo) => {
+    const { context, page } = await newFinanceUser(browser, 'perc-doc-transicion');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await installRevealProbe(page);
+    await inicioAPresupuestos(page);
+    const state = await revealState(page);
+    expect(state.viewTransition).toBe(true);
+    expect(state.violations).toEqual([]);
+    for (const size of [SHOT_PHONE, SHOT_DESKTOP]) {
+      await page.setViewportSize(size);
+      await page.screenshot({ path: testInfo.outputPath(`seccion-${size.width}.png`) });
+    }
+    await context.close();
+  });
+
+  test('[TC-PLATFORM-PERCEIVED-024] con movimiento reducido Presupuestos aparece sin transición y sin violaciones de la CSP', async ({
+    browser,
+  }, testInfo) => {
+    const { context, page } = await newFinanceUser(browser, 'perc-doc-reducido');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await installRevealProbe(page);
+    await inicioAPresupuestos(page);
+    const state = await revealState(page);
+    expect(state.viewTransition).toBe(false);
+    expect(state.violations).toEqual([]);
+    for (const size of [SHOT_PHONE, SHOT_DESKTOP]) {
+      await page.setViewportSize(size);
+      await page.screenshot({ path: testInfo.outputPath(`seccion-reducido-${size.width}.png`) });
+    }
+    await context.close();
+  });
+});
