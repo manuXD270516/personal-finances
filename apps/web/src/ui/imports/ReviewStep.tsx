@@ -477,7 +477,7 @@ export function ReviewStep({
           {f.t('review.empty')}
         </p>
       ) : (
-        <div aria-busy={loading || undefined} data-testid="import-preview-region">
+        <>
           {/* Al recargar (filtro, lote) la tabla NO se desmonta: se ve el resultado anterior entero hasta que llega el nuevo. */}
           {loading ? (
             <p role="status" className="pf-sr-only">
@@ -536,7 +536,7 @@ export function ReviewStep({
                 : undefined
             }
           />
-        </div>
+        </>
       )}
       {nextCursor ? (
         <div>
