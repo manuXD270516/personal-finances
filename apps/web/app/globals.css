@@ -202,6 +202,15 @@
   }
 }
 
+/* Transición entre documentos (M-29, D521 y D522; Limited: Chrome/Edge 126, Safari 18.2): al pasar de una sección a otra
+   por navegación de documento, el navegador hace el fundido por defecto. Sin script ni cambio de CSP; sin soporte o con
+   movimiento reducido la regla no se aplica y la navegación es la de siempre. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 /* Explicación accesible (`InfoTip`, M-09; popover nativo, Newly 2025-01-27). NADA aquí oculta el contenido fuera de
    `:popover-open`: la hoja del navegador ya lo oculta cuando entiende `popover`; sin soporte el texto queda visible junto
    al botón (D500). Objetivo táctil de al menos 24 x 24 px (NFR-USAB-106). */
