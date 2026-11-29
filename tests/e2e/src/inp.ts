@@ -11,6 +11,8 @@ import type { Page } from '@playwright/test';
  */
 export const INP_TARGET_MS = 200;
 export const INP_WARNING_MS = 500;
+/** Objetivo con la CPU ×4 (change refine-preview-interaction-cpu4, D524): la mediana de abrir fila y filtrar queda en 500 ms o menos. */
+export const INP_SLOW_TARGET_MS = 500;
 
 interface InpWindow {
   __pfInp?: { byId: Record<string, number> };
@@ -68,6 +70,8 @@ export interface InpRow {
 export interface InpReportRow extends InpRow {
   readonly status: InpStatus;
   readonly slowStatus?: InpStatus;
+  /** Estado frente al objetivo de 500 ms con la CPU ×4 (`INP_SLOW_TARGET_MS`); solo si se midió la columna lenta. */
+  readonly slowGoal?: 'met' | 'missed';
   readonly target: number;
   readonly warning: number;
 }
@@ -97,7 +101,13 @@ export function inpReport(rows: readonly InpRow[]): { rows: InpReportRow[]; text
       flow: r.flow,
       ms,
       status: inpStatus(ms),
-      ...(slow === undefined ? {} : { slowMs: slow, slowStatus: inpStatus(slow) }),
+      ...(slow === undefined
+        ? {}
+        : {
+            slowMs: slow,
+            slowStatus: inpStatus(slow),
+            slowGoal: slow <= INP_SLOW_TARGET_MS ? 'met' : 'missed',
+          }),
       target: INP_TARGET_MS,
       warning: INP_WARNING_MS,
     };
@@ -112,7 +122,7 @@ export function inpReport(rows: readonly InpRow[]): { rows: InpReportRow[]; text
     return r.slowMs === undefined || r.slowStatus === undefined
       ? base
       : `${base}
-${''.padEnd(28)} ${String(r.slowMs).padStart(5)} ms  CPU ×${SLOW_CPU_RATE}  ${label[r.slowStatus]}`;
+${''.padEnd(28)} ${String(r.slowMs).padStart(5)} ms  CPU ×${SLOW_CPU_RATE}  ${label[r.slowStatus]}  (objetivo ${INP_SLOW_TARGET_MS} con la CPU ×${SLOW_CPU_RATE}: ${r.slowGoal === 'met' ? 'cumplido' : 'no cumplido'})`;
   });
   return { rows: out, text: ['INP por flujo (informativo)', ...lines].join('\n') };
 }

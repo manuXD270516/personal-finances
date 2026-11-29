@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INP_TARGET_MS, INP_WARNING_MS, inpReport, inpStatus, median } from './inp.js';
+import { INP_SLOW_TARGET_MS, INP_TARGET_MS, INP_WARNING_MS, inpReport, inpStatus, median } from './inp.js';
 
 describe('informe de INP (informativo)', () => {
   it('[TC-PLATFORM-TABLES-018] incluye el INP de los cuatro flujos con el objetivo y el aviso', () => {
@@ -66,6 +66,21 @@ describe('informe de INP (informativo)', () => {
     expect(report.text).toContain('310 ms');
     // Informativo: un valor lento enorme o raro tampoco hace fallar nada.
     expect(() => inpReport([{ flow: 'x', ms: 1, slowMs: Number.NaN }])).not.toThrow();
+  });
+
+  it('[TC-PLATFORM-PREVIEWCPU-003] con la CPU ×4 el informe marca si se cumple el objetivo de 500 ms y no lanza aunque no se cumpla', () => {
+    expect(INP_SLOW_TARGET_MS).toBe(500);
+    const report = inpReport([
+      { flow: 'abrir fila', ms: 56, slowMs: 500 },
+      { flow: 'filtrar', ms: 72, slowMs: 501 },
+      { flow: 'aprobar', ms: 32, slowMs: 96 },
+      { flow: 'edición masiva', ms: 24 },
+    ]);
+    expect(report.rows.map((r) => r.slowGoal)).toEqual(['met', 'missed', 'met', undefined]);
+    expect(report.text).toContain('objetivo 500 con la CPU ×4: cumplido');
+    expect(report.text).toContain('objetivo 500 con la CPU ×4: no cumplido');
+    // Informativo: no cumplir el objetivo no hace fallar la suite ni el informe.
+    expect(() => inpReport([{ flow: 'x', ms: 1, slowMs: 5000 }])).not.toThrow();
   });
 
   it('[TC-PLATFORM-PERCEIVED-004] la mediana de tres corridas decide si una vista conserva la transición (≤ 200 ms)', () => {
