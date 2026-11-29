@@ -21060,7 +21060,7 @@ components:
         journalEntries: { $ref: '#/components/schemas/LifecycleJournalEntries' }
         detailRefs:
           type: object
-          description: Referencias a detalles (`conversionRevision`, `supersededByRateId`, `supersedesRateId`).
+          description: "Referencias a detalles (`conversionRevision`, `supersededByRateId`, `supersedesRateId`). `label` es el nombre de la otra parte de una fusión, texto de hasta 120 caracteres congelado al fusionar."
           additionalProperties:
             oneOf: [{ type: string }, { type: integer }]
         events:
@@ -21098,7 +21098,7 @@ components:
           items: { type: string }
         detailRefs:
           type: object
-          description: Referencias de la anotación (p. ej. `reconciliationId` de la sesión que cotejó la transacción, `transactionId` en el recorrido de una sesión).
+          description: "Referencias de la anotación (p. ej. `reconciliationId` de la sesión que cotejó la transacción, `transactionId` en el recorrido de una sesión). `label` es el nombre de la otra parte de una fusión, texto de hasta 120 caracteres congelado al fusionar."
           additionalProperties:
             oneOf: [{ type: string }, { type: integer }]
         revisionFrom: { type: [integer, 'null'], minimum: 1 }

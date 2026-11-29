@@ -12,9 +12,11 @@ invariants: []
 priority: medium
 type: unit
 level: unit
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - packages/contexts/audit/src/domain/lifecycle-entry.test.ts
+  - apps/web/src/ui/lifecycle/lifecycle.test.tsx
+status: automated
 regression_suite: false
 phase: 9
 tags: ["lifecycle", "merge", "counterparties", "compatibility"]

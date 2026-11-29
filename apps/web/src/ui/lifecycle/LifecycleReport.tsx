@@ -5,7 +5,14 @@ import { InfoTip } from '../common/InfoTip';
 import { badgeStyle, cardStyle, mutedStyle, warningStyle } from '../common/ui';
 import './lifecycle.css';
 import { LifecycleDiagram } from './LifecycleDiagram';
-import { buildDiagramModel, layoutFor, timelineRows, type ActorView, type TimelineRow } from './logic';
+import {
+  buildDiagramModel,
+  layoutFor,
+  mergeNote,
+  timelineRows,
+  type ActorView,
+  type TimelineRow,
+} from './logic';
 import type { Lifecycle, LifecycleRevision, TransactionLifecycle } from './types';
 
 const hasRevisions = (l: Lifecycle | TransactionLifecycle): l is TransactionLifecycle =>
@@ -176,6 +183,24 @@ export function LifecycleReport({
               </p>
             ) : null}
             {row.kind === 'TRANSITION' ? revisionLine(row) : null}
+            {(() => {
+              const note = mergeNote(row);
+              if (!note) return null;
+              return (
+                <p style={{ margin: '0.25rem 0' }} data-testid="lifecycle-entry-merge">
+                  {note.kind === 'into'
+                    ? t('timeline.mergedInto', { name: note.name })
+                    : note.reassigned === null
+                      ? t('timeline.mergedFrom', { name: note.name })
+                      : t(
+                          type === 'Counterparty'
+                            ? 'timeline.mergedFromTransactions'
+                            : 'timeline.mergedFromCount',
+                          { name: note.name, count: note.reassigned },
+                        )}
+                </p>
+              );
+            })()}
             {extra ? extra(row) : null}
             <p style={{ ...mutedStyle, margin: '0.25rem 0' }} data-testid="lifecycle-entry-who">
               {actorLabel(row.actor)} ·{' '}

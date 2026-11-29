@@ -305,7 +305,7 @@ export class ClassificationMergeService {
         [
           {
             ...transitionStep(source.lastTransition, CATEGORY_LIFECYCLE),
-            detailRefs: { mergedInto: target.id, operationId },
+            detailRefs: { mergedInto: target.id, operationId, label: target.name },
             events: [ref],
           },
         ],
@@ -322,7 +322,7 @@ export class ClassificationMergeService {
           correlationId: operationId,
           actor: { type: 'USER', userId },
         },
-        [annotationMergedFrom(source.id, operationId, this.reassigned(counts, 'CATEGORY'))],
+        [annotationMergedFrom(source.id, source.name, operationId, this.reassigned(counts, 'CATEGORY'))],
       );
       return { source, target, counts, operationId };
     });
@@ -422,7 +422,7 @@ export class ClassificationMergeService {
         [
           {
             ...transitionStep(source.lastTransition, COUNTERPARTY_LIFECYCLE),
-            detailRefs: { mergedInto: target.id, operationId },
+            detailRefs: { mergedInto: target.id, operationId, label: target.name },
             events: [ref],
           },
         ],
@@ -439,7 +439,15 @@ export class ClassificationMergeService {
           correlationId: operationId,
           actor: { type: 'USER', userId },
         },
-        [annotationMergedFrom(source.id, operationId, this.reassigned(counts, 'COUNTERPARTY'), changed)],
+        [
+          annotationMergedFrom(
+            source.id,
+            source.name,
+            operationId,
+            this.reassigned(counts, 'COUNTERPARTY'),
+            changed,
+          ),
+        ],
       );
       return { source, target, counts, operationId };
     });
@@ -506,9 +514,10 @@ export class ClassificationMergeService {
   }
 }
 
-/** Anotación `MERGED_FROM` de la destino: la origen, la operación y las porciones o transacciones reasignadas. */
+/** Anotación `MERGED_FROM` de la destino: la origen (con su nombre al fusionar, D530), la operación y las porciones o transacciones reasignadas. */
 function annotationMergedFrom(
   sourceId: string,
+  sourceName: string,
   operationId: string,
   reassigned: number,
   extraFields: readonly string[] = [],
@@ -516,6 +525,6 @@ function annotationMergedFrom(
   return {
     kind: 'ANNOTATION',
     changedFields: ['MERGED_FROM', ...extraFields],
-    detailRefs: { mergedFrom: sourceId, operationId, reassigned },
+    detailRefs: { mergedFrom: sourceId, operationId, reassigned, label: sourceName },
   };
 }

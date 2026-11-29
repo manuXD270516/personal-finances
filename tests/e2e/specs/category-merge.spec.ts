@@ -49,7 +49,7 @@ async function expenseCategory(page: Page, W: string, name: string): Promise<str
 }
 
 test.describe('Fusión de categorías (classification/categories)', () => {
-  test('[TC-CLASSIFICATION-MERGE-001] fusionar «Super» en «Supermercado» con vista previa y confirmación: el reporte del mes suma 1.560,50 BOB', async ({
+  test('[TC-CLASSIFICATION-MERGE-001] [TC-AUDIT-LIFECYCLE-030] fusionar «Super» en «Supermercado» con vista previa y confirmación: el reporte del mes suma 1.560,50 BOB', async ({
     browser,
   }) => {
     test.setTimeout(240_000);
@@ -120,6 +120,10 @@ test.describe('Fusión de categorías (classification/categories)', () => {
     const read = await api(page, 'GET', `${W}/categories/${sup}`);
     expect((read as unknown as CategoryDto).mergedInto?.name).toBe('Supermercado');
     expect((read as unknown as CategoryDto).archivedAt).toBeTruthy();
+
+    // [TC-AUDIT-LIFECYCLE-030] El recorrido de «Super» muestra la destino por su nombre.
+    await merged.getByRole('button', { name: 'Recorrido de «Super»' }).click();
+    await expect(merged.getByTestId('lifecycle-entry-merge')).toHaveText('Fusionada en «Supermercado»');
 
     // Reporte de gastos por categoría del mes: 320,50 + 1.240,00 = 1.560,50 BOB en «Supermercado»; «Super» no aparece.
     await go(page, `/reportes/gastos-por-categoria?from=${monthStart}&to=${today}&grouping=CALENDAR_MONTH`);

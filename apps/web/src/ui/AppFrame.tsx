@@ -173,6 +173,33 @@ export function AppFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Cierra un disclosure con un clic fuera o con Escape, escuchando en `document` (no en el contenedor): en WebKit el
+ * clic no enfoca el botón y el foco queda en `body`, donde un `onKeyDown` del contenedor no recibe la tecla
+ * (D533, TC-PLATFORM-WEBUI-025). Con Escape devuelve el foco al botón. Devuelve la función que quita los oyentes.
+ */
+export function dismissOnOutsideOrEscape(
+  doc: EventTarget,
+  isOutside: (target: Node) => boolean,
+  close: () => void,
+  focusToggle: () => void,
+): () => void {
+  const onPointer = (e: Event) => {
+    if (isOutside(e.target as Node)) close();
+  };
+  const onKey = (e: Event) => {
+    if ((e as KeyboardEvent).key !== 'Escape') return;
+    close();
+    focusToggle();
+  };
+  doc.addEventListener('pointerdown', onPointer);
+  doc.addEventListener('keydown', onKey);
+  return () => {
+    doc.removeEventListener('pointerdown', onPointer);
+    doc.removeEventListener('keydown', onKey);
+  };
+}
+
 /** Menú de usuario como disclosure: Escape y clic fuera lo cierran; Escape devuelve el foco al botón. */
 function UserMenu({
   greeting,
@@ -195,24 +222,16 @@ function UserMenu({
 
   useEffect(() => {
     if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
+    return dismissOnOutsideOrEscape(
+      document,
+      (target) => !!rootRef.current && !rootRef.current.contains(target),
+      () => setOpen(false),
+      () => toggleRef.current?.focus(),
+    );
   }, [open]);
 
   return (
-    <div
-      ref={rootRef}
-      className="pf-user"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && open) {
-          setOpen(false);
-          toggleRef.current?.focus();
-        }
-      }}
-    >
+    <div ref={rootRef} className="pf-user">
       <button
         ref={toggleRef}
         type="button"
