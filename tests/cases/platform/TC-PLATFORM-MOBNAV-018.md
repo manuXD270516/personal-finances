@@ -12,9 +12,11 @@ invariants: []
 priority: low
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/shell/MobileNav.test.tsx
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["menu", "popover"]
@@ -27,7 +29,7 @@ steps:
 expected_result:
   - "el menú no está visible"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-018 — Un clic fuera cierra el menú de usuario

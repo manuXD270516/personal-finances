@@ -122,6 +122,8 @@ describe('tamaño de texto del sistema (M-24)', () => {
     const allowed = [
       '.pf-sr-only',
       '.pf-ws-label',
+      '.pf-topbar .pf-ws-label',
+      '.pf-bottombar-label', // etiqueta corta de la barra inferior, con elipsis
       '.pf-quick-add-label',
       ".pf-table--idcol > tbody > tr > th[scope='row']",
       '.pf-tab',

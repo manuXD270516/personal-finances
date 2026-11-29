@@ -12,9 +12,12 @@ invariants: []
 priority: medium
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/shell/nav.test.ts
+  - apps/web/src/ui/shell/MobileNav.test.tsx
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "navigation", "a11y"]
@@ -28,7 +31,7 @@ expected_result:
   - "«Más» tiene la marca visual de actual"
   - "el nombre accesible de «Más» incluye \"Reportes\" (es, en y pt)"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-005 — «Más» indica que la sección actual está dentro del cajón

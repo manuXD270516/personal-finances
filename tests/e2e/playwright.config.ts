@@ -38,7 +38,7 @@ export default defineConfig({
     { name: 'alerts', testMatch: /notifications\.spec\.ts$/, use: { browserName: 'chromium' } },
     {
       name: 'chromium',
-      testIgnore: [/notifications\.spec\.ts$/, /(inp|navigation)\.spec\.ts$/],
+      testIgnore: [/notifications\.spec\.ts$/, /(^|[\\/])(inp|navigation)\.spec\.ts$/],
       dependencies: ['alerts'],
       use: { browserName: 'chromium' },
     },
@@ -58,7 +58,7 @@ export default defineConfig({
     // alarga el job `e2e` (límite de 40 min). Local: `playwright test --project=inp --no-deps`.
     {
       name: 'inp',
-      testMatch: /(inp|navigation)\.spec\.ts$/,
+      testMatch: /(^|[\\/])(inp|navigation)\.spec\.ts$/,
       dependencies: ['chromium'],
       use: { browserName: 'chromium' },
     },

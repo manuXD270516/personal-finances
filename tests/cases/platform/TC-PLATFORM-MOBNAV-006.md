@@ -12,9 +12,10 @@ invariants: []
 priority: high
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "drawer", "a11y"]
@@ -31,7 +32,7 @@ expected_result:
   - "el foco nunca sale del cajón"
   - "axe no informa violaciones serious ni critical; captura adjuntada"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-006 — El cajón «Más» abre modal, con grupos y sin violaciones de axe

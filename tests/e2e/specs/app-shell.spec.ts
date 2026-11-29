@@ -12,8 +12,8 @@ import {
 
 /**
  * Marco global de la app autenticada (docs/28 §2.1, §5, §10): landmarks, enlace "saltar al contenido", navegación
- * principal con la sección activa (`aria-current="page"`), menú de la cuenta con idioma y cierre de sesión, y panel
- * de navegación plegable en móvil sin scroll horizontal. Deja capturas de Inicio, Transacciones y Cuentas en
+ * principal con la sección activa (`aria-current="page"`), menú de la cuenta con idioma y cierre de sesión, y barra
+ * inferior con cajón «Más» en móvil sin scroll horizontal. Deja capturas de Inicio, Transacciones y Cuentas en
  * escritorio y móvil dentro de `test-results/` (no versionado) para la revisión visual.
  */
 const SCREENS = [
@@ -22,7 +22,8 @@ const SCREENS = [
   { path: '/cuentas', nav: 'Cuentas', file: 'cuentas' },
 ] as const;
 
-const primaryNav = (page: Page) => page.getByRole('navigation', { name: 'Navegación principal' });
+const primaryNav = (page: Page) =>
+  page.getByRole('navigation', { name: 'Navegación principal', exact: true });
 
 test.describe('Marco de la app (AppFrame)', () => {
   test('[TC-PLATFORM-WEBUI-025] landmarks, saltar al contenido, sección activa, menú de la cuenta y navegación móvil', async ({
@@ -100,32 +101,43 @@ test.describe('Marco de la app (AppFrame)', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();
 
-    // Móvil: la navegación es un panel plegable detrás del botón de menú; sin scroll horizontal.
+    // Móvil: barra inferior fija y cajón «Más» en lugar de la barra lateral (change refine-mobile-navigation); sin scroll
+    // horizontal. El detalle de la barra y del cajón lo cubre mobile-navigation.spec.ts.
     await page.setViewportSize({ width: 375, height: 812 });
+    const bottomBar = page.getByRole('navigation', { name: 'Navegación principal (móvil)' });
     for (const s of SCREENS) {
       await go(page, s.path);
-      const menu = page.getByRole('button', { name: 'Menú de navegación' });
-      await expect(menu).toHaveAttribute('aria-expanded', 'false');
-      await expect(primaryNav(page)).toBeHidden();
+      await expect(bottomBar).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Navegación principal', exact: true })).toBeHidden();
+      if (s.nav === 'Cuentas') {
+        // Cuentas no tiene destino propio en la barra: «Más» lleva la marca de sección actual.
+        await expect(bottomBar.getByRole('button', { name: /^Más, sección actual: Cuentas$/ })).toBeVisible();
+      } else {
+        await expect(bottomBar.getByRole('link', { name: s.nav, exact: true })).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+      }
       await expectNoHorizontalScroll(page);
       if (s.path === '/') {
         await expect(page.getByTestId('top-categories')).toHaveAttribute('data-comparison', 'ready');
       }
       await page.screenshot({ path: testInfo.outputPath(`shell-mobile-${s.file}.png`), fullPage: true });
     }
-    const menu = page.getByRole('button', { name: 'Menú de navegación' });
-    await menu.click();
-    await expect(menu).toHaveAttribute('aria-expanded', 'true');
-    await expect(primaryNav(page).getByRole('link', { name: 'Cuentas', exact: true })).toHaveAttribute(
+    const more = bottomBar.getByRole('button', { name: /^Más/ });
+    await more.click();
+    const drawer = page.getByRole('dialog', { name: 'Más secciones' });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('link', { name: 'Cuentas', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     );
     await expectNoHorizontalScroll(page);
     await page.screenshot({ path: testInfo.outputPath('shell-mobile-menu-abierto.png') });
-    await primaryNav(page).getByRole('link', { name: 'Transacciones', exact: true }).click();
+    await drawer.getByRole('link', { name: 'Transacciones', exact: true }).click();
     await expect(page).toHaveURL(/\/transacciones$/);
     await expect(page.getByTestId('ready')).toBeAttached();
-    await expect(primaryNav(page)).toBeHidden();
+    await expect(drawer).toBeHidden();
 
     await context.close();
   });

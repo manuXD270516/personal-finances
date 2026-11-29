@@ -91,3 +91,17 @@ En [docs/82](../../../docs/82-ui-lotes-l3-l5-questions.md):
 4. Grupo de Flujo de caja, Gastos atípicos y Clasificación: **contestada el 2026-11-29 (D525, opción A)**.
 5. Selector de workspace en el teléfono: **contestada el 2026-11-29 (D526, opción A: cajón «Más»)**.
 6. «Registrar» de la barra superior en pantallas angostas: mantenerlo junto al de la barra inferior u ocultarlo. No bloquea.
+
+## As-built (2026-11-29)
+
+Desvíos menores respecto de las decisiones, sin cambio de alcance:
+
+- **Cajón persistente.** El `<dialog>` queda en el documento y su contenido (grupos y selector de workspace) se monta al abrir y se desmonta 250 ms después de cerrar, para que la transición de salida se vea (decisión 3 decía «se monta al abrir», como el `ConfirmDialog`, que no puede animar la salida). El foco vuelve a «Más» con una llamada explícita además de la nativa: en WebKit el clic no enfoca el botón.
+- **Tab en círculo.** Un `onKeyDown` del cajón lleva el foco del último enlace al primero (y al revés con Mayús), para que «el foco no sale del cajón» sea cierto también hacia la interfaz del navegador; Escape sigue disponible (sin trampa de teclado).
+- **Cierre por clic en el fondo.** Se cierra solo si el clic cae fuera de la caja del `<dialog>` (el relleno interno también tiene al diálogo como destino).
+- **Transiciones (decisión 8).** El cajón anima opacidad y desplazamiento; el `ConfirmDialog` y los avisos solo se desplazan (la opacidad parcial al abrir hacía fallar el contraste de axe lanzado justo al abrir un diálogo). La salida animada solo se ve en el cajón.
+- **Menú de usuario.** Como un `popover` va a la capa superior, deja de posicionarse respecto del botón: `position: fixed` bajo la barra superior (`--pf-topbar-h` más el área segura), alineado a la derecha. Escape devuelve el foco con una escucha en `document` mientras está abierto (WebKit, D533).
+- **Barra superior de alto exacto.** El relleno vertical baja de `--pf-space-2` a `--pf-space-1` para que la barra mida exactamente `--pf-topbar-h` (antes medía 60 px con el botón de 44 px); la barra lateral pegajosa ya asumía 56 px.
+- **Avisos sobre la barra.** Bajo 48em el grupo de avisos (capa superior) se apoya sobre la barra inferior.
+- **Harness.** El regex `(inp|navigation)\.spec\.ts$` de `playwright.config.ts` también capturaba `mobile-navigation.spec.ts` (lo excluía de Chromium y lo metía en el proyecto `inp`): se ancla al inicio del nombre del archivo.
+

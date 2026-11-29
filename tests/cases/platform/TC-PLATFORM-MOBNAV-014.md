@@ -12,9 +12,11 @@ invariants: []
 priority: medium
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/shell/nav.test.ts
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "quick-capture"]
@@ -28,7 +30,7 @@ steps:
 expected_result:
   - "la barra inferior no está visible en ningún paso"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-014 — En el alta de transacción no aparece la barra inferior
