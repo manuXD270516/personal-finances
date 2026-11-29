@@ -112,13 +112,16 @@ test.describe('Sugerencias de categoría (classification/auto-classification)', 
 
     // El resultado ACCEPTED con canal MANUAL_ENTRY queda en el informe del mes (reintentos mientras llega).
     const today = todayLaPaz();
+    // Hasta el último día del mes: con un tope fijo en el 28, el test fallaba los días 29 a 31.
+    const [year, month] = today.split('-').map(Number) as [number, number];
+    const monthEnd = `${today.slice(0, 7)}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`;
     await expect
       .poll(
         async () => {
           const stats = await api(
             page,
             'GET',
-            `${W}/category-suggestions/stats?from=${today.slice(0, 7)}-01&to=${today.slice(0, 7)}-28`,
+            `${W}/category-suggestions/stats?from=${today.slice(0, 7)}-01&to=${monthEnd}`,
           );
           return (stats['bySurface'] as { surface: string; accepted: number }[]).find(
             (s) => s.surface === 'MANUAL_ENTRY',
