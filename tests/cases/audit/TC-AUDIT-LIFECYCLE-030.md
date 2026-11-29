@@ -12,9 +12,14 @@ invariants: []
 priority: medium
 type: api
 level: api
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/api/test/api/category-merge.api.test.ts
+  - packages/contexts/classification/src/application/merge.service.test.ts
+  - packages/contexts/audit/src/domain/lifecycle-entry.test.ts
+  - apps/web/src/ui/lifecycle/lifecycle.test.tsx
+  - tests/e2e/specs/category-merge.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["lifecycle", "merge", "categories"]

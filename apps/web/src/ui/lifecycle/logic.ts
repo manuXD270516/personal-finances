@@ -168,6 +168,24 @@ export function timelineRows(lifecycle: Lifecycle, currentUserId?: string): Time
   });
 }
 
+/**
+ * Nota de fusión de una fila (D530): el nombre de la otra parte, congelado al fusionar en `detailRefs.label`. `null` si
+ * la fila no es una fusión o es anterior al nombre (se muestra como siempre).
+ */
+export function mergeNote(
+  row: TimelineRow,
+): { readonly kind: 'into' | 'from'; readonly name: string; readonly reassigned: number | null } | null {
+  const name = row.detailRefs['label'];
+  if (typeof name !== 'string' || name === '') return null;
+  if (row.kind === 'TRANSITION' && row.transition === 'MERGE')
+    return { kind: 'into', name, reassigned: null };
+  if (row.kind === 'ANNOTATION' && row.changedFields.includes('MERGED_FROM')) {
+    const n = row.detailRefs['reassigned'];
+    return { kind: 'from', name, reassigned: typeof n === 'number' ? n : null };
+  }
+  return null;
+}
+
 // ── Layout ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type Orientation = 'horizontal' | 'vertical';

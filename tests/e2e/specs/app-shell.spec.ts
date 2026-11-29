@@ -25,7 +25,7 @@ const SCREENS = [
 const primaryNav = (page: Page) => page.getByRole('navigation', { name: 'Navegación principal' });
 
 test.describe('Marco de la app (AppFrame)', () => {
-  test('landmarks, saltar al contenido, sección activa, menú de la cuenta y navegación móvil', async ({
+  test('[TC-PLATFORM-WEBUI-025] landmarks, saltar al contenido, sección activa, menú de la cuenta y navegación móvil', async ({
     browser,
     browserName,
   }, testInfo) => {
@@ -95,10 +95,7 @@ test.describe('Marco de la app (AppFrame)', () => {
       '/en/cuentas',
     );
     await expect(page.getByTestId('logout')).toBeVisible();
-    // Hallazgo (WebKit/Safari): el clic en un botón no le da el foco, y el Escape del menú es un `onKeyDown` del contenedor,
-    // así que tras abrirlo con el ratón Escape no lo cierra. Con teclado (Enter o Espacio) el botón sí tiene el foco.
-    // Pendiente de decisión en docs/38; el test enfoca el botón como lo haría el teclado.
-    if (browserName === 'webkit') await toggle.focus();
+    // [TC-PLATFORM-WEBUI-025] En WebKit el clic no enfoca el botón: Escape cierra el menú sin mover el foco a mano.
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toBeFocused();

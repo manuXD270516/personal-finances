@@ -123,6 +123,26 @@ describe('Fusionar categorías', () => {
     );
   });
 
+  it('[TC-AUDIT-LIFECYCLE-030] [TC-AUDIT-LIFECYCLE-031] la transición MERGE guarda el nombre de la destino y la anotación el de la origen, congelados al fusionar', async () => {
+    const g = await group();
+    const sup = await svc.createCategory(USER, WS, { groupId: g.id, name: 'Super' });
+    const mkt = await svc.createCategory(USER, WS, { groupId: g.id, name: 'Supermercado' });
+    mem.participants.push(new FakeParticipant('transactions', [{ key: 'SPLITS_OPEN', count: 3 }]));
+
+    await merge.mergeCategory(USER, WS, sup.id, sup.version, mkt.id);
+
+    const mergeStep = mem.steps.find((s) => s.action === 'classification.category.merged');
+    expect(mergeStep?.detailRefs).toMatchObject({ mergedInto: mkt.id, label: 'Supermercado' });
+    const received = mem.steps.find((s) => s.action === 'classification.category.merge_received');
+    expect(received?.detailRefs).toMatchObject({ mergedFrom: sup.id, reassigned: 3, label: 'Super' });
+    // Renombrar la destino después no toca el recorrido, que es de solo agregado.
+    const fresh = (await mem.categories.findById(WS, mkt.id))!;
+    await svc.updateCategory(USER, WS, mkt.id, fresh.version, { name: 'Super y almacén' });
+    expect(mem.steps.find((s) => s.action === 'classification.category.merged')?.detailRefs?.['label']).toBe(
+      'Supermercado',
+    );
+  });
+
   it('[TC-CLASSIFICATION-MERGE-001] aplica los participantes de a uno y en el orden de composición', async () => {
     const g = await group();
     const sup = await svc.createCategory(USER, WS, { groupId: g.id, name: 'Super' });
@@ -364,6 +384,20 @@ describe('Fusionar contrapartes', () => {
       eventType: 'classification.CounterpartiesMerged',
       payload: { movedAliases: ['hipermaxi sa'], operationId: result.operationId },
     });
+  });
+
+  it('[TC-AUDIT-LIFECYCLE-030] la fusión de contrapartes guarda el nombre de la destino y el de la origen', async () => {
+    const src = await svc.createCounterparty(USER, WS, { name: 'HIPERMAXI S.A.' });
+    const dst = await svc.createCounterparty(USER, WS, { name: 'Hipermaxi' });
+    await merge.mergeCounterparty(USER, WS, src.id, src.version, dst.id);
+    expect(
+      mem.steps.find((s) => s.action === 'classification.counterparty.merged')?.detailRefs,
+    ).toMatchObject({
+      label: 'Hipermaxi',
+    });
+    expect(
+      mem.steps.find((s) => s.action === 'classification.counterparty.merge_received')?.detailRefs,
+    ).toMatchObject({ label: 'HIPERMAXI S.A.' });
   });
 
   it('[TC-CLASSIFICATION-MERGE-022] la destino sin categoría por defecto hereda la de la origen activa', async () => {
