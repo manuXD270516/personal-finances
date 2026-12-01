@@ -104,9 +104,14 @@ test.describe('Préstamos (debt/loans)', () => {
     const occurrences = (await api(page, 'GET', `${W}/recurring/${definitionId}/occurrences?limit=100`))[
       'data'
     ] as { kind: string; dueDate: string; managedBy: string }[];
-    expect(occurrences[0]).toMatchObject({ kind: 'LOAN_PAYMENT', managedBy: 'DEBT', dueDate: '2026-11-15' });
+    // Las ocurrencias se generan desde el reloj real del stack: pasado el 2026-11-15 la primera ya es la
+    // de un mes posterior, así que se exige el día 15 a partir de la primera cuota, no una fecha fija.
+    const first = occurrences[0]!;
+    expect(first).toMatchObject({ kind: 'LOAN_PAYMENT', managedBy: 'DEBT' });
+    expect(first.dueDate).toMatch(/^\d{4}-\d{2}-15$/);
+    expect(first.dueDate >= '2026-11-15').toBe(true);
     // En Próximos pagos solo si cae dentro del horizonte (90 días): depende del reloj real del stack.
-    if (daysFrom(todayLaPaz(), '2026-11-15') <= 90) {
+    if (daysFrom(todayLaPaz(), first.dueDate) <= 90) {
       await go(page, '/pagos-proximos');
       await page.getByTestId('upcoming-days').selectOption('90');
       await expect(page.getByTestId('upcoming-table')).toContainText('Vehículo');
