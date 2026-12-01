@@ -477,6 +477,29 @@ describe('fusión en el recorrido de categorías y contrapartes (add-category-an
     expect(entries[2]).toContain('Cambio descriptivo: Movida');
   });
 
+  const withLabel = (l: Lifecycle, label: string): Lifecycle => ({
+    ...l,
+    items: l.items.map((i) =>
+      i.kind === 'TRANSITION' && i.transition === 'MERGE'
+        ? { ...i, detailRefs: { ...i.detailRefs, label } }
+        : i.kind === 'ANNOTATION' && i.changedFields.includes('MERGED_FROM')
+          ? { ...i, detailRefs: { ...(i.detailRefs ?? {}), label } }
+          : i,
+    ),
+  });
+
+  it('[TC-AUDIT-LIFECYCLE-030] la fusión muestra el nombre de la destino y la anotación el de la origen con las porciones reasignadas', () => {
+    const into = render(withLabel(SUPER, 'Supermercado'), clsState);
+    expect(textOf(into)).toContain('Fusionada en «Supermercado»');
+    const from = renderCls(withLabel(SUPERMERCADO, 'Super'));
+    expect(textOf(from)).toContain('Fusión desde «Super» · 3 porciones reasignadas');
+  });
+
+  it('[TC-AUDIT-LIFECYCLE-032] una fusión sin nombre registrado se muestra como antes', () => {
+    expect(render(SUPER, clsState)).not.toContain('lifecycle-entry-merge');
+    expect(renderCls(SUPERMERCADO)).not.toContain('lifecycle-entry-merge');
+  });
+
   it('[TC-AUDIT-LIFECYCLE-028] los recorridos de la versión 1 (sin MERGE) se leen igual', () => {
     const html = render(
       {

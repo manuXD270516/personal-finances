@@ -12,9 +12,11 @@ invariants: []
 priority: low
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/shell/MobileNav.test.tsx
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["menu", "popover", "focus"]
@@ -29,7 +31,7 @@ expected_result:
   - "el menú no está visible"
   - "el foco está en el botón del menú"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-017 — Escape cierra el menú de usuario y devuelve el foco a su botón

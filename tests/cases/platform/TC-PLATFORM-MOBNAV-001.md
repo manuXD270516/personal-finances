@@ -12,9 +12,12 @@ invariants: []
 priority: high
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/shell/nav.test.ts
+  - apps/web/src/ui/shell/MobileNav.test.tsx
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "navigation", "i18n"]
@@ -31,7 +34,7 @@ expected_result:
   - "document.documentElement.scrollWidth ≤ 360"
   - "textos en es, en y pt sin desbordar; captura adjuntada"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-001 — A 360 px el EDITOR ve los cinco destinos con Plan como sección actual

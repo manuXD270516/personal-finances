@@ -12,9 +12,10 @@ invariants: []
 priority: medium
 type: platform
 level: smoke
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - tests/e2e/specs/mobile-navigation.spec.ts
+status: automated
 regression_suite: false
 phase: 9
 tags: ["mobile", "safe-area"]
@@ -30,7 +31,7 @@ expected_result:
   - "la regla de la barra inferior suma env(safe-area-inset-bottom)"
   - "verificación manual en un teléfono real anotada en la tarea"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # TC-PLATFORM-MOBNAV-012 — La página declara pantalla completa y la barra reserva el área segura inferior

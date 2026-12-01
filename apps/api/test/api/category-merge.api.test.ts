@@ -475,7 +475,11 @@ describe('Fusionar categorías (classification/categories)', () => {
     expect(items.map((i) => i['transition'])).toEqual(expect.arrayContaining(['CREATE', 'MERGE']));
     const mergeStep = items.find((i) => i['transition'] === 'MERGE')!;
     expect(mergeStep).toMatchObject({ fromState: 'ACTIVE', toState: 'ARCHIVED', machineVersion: 2 });
-    expect(mergeStep['detailRefs']).toEqual({ mergedInto: mkt['id'], operationId: result['operationId'] });
+    expect(mergeStep['detailRefs']).toEqual({
+      mergedInto: mkt['id'],
+      operationId: result['operationId'],
+      label: 'Supermercado',
+    });
     expect(t['currentState']).toBe('ARCHIVED');
     const target = ok(await get(e.u, `/categories/${mkt['id']}/lifecycle`));
     const note = (target['items'] as Json[]).find((i) =>
@@ -485,7 +489,45 @@ describe('Fusionar categorías (classification/categories)', () => {
       mergedFrom: sup['id'],
       operationId: result['operationId'],
       reassigned: 3,
+      label: 'Super',
     });
+  }, 120_000);
+
+  it('[TC-AUDIT-LIFECYCLE-030] [TC-AUDIT-LIFECYCLE-031] los recorridos guardan el nombre de la otra parte y renombrar la destino no lo cambia', async () => {
+    const e = await env('label');
+    const sup = await category(e, 'Super');
+    const mkt = await category(e, 'Supermercado');
+    for (let i = 0; i < 3; i += 1) await expense(e, '2026-11-02', '10.00', sup['id'] as string);
+    ok(await merge(e, sup['id'] as string, 1, mkt['id'] as string));
+    const labels = async () => {
+      const source = ok(await get(e.u, `/categories/${sup['id']}/lifecycle`));
+      expect(contract.validateResponse('getCategoryLifecycle', 200, source), JSON.stringify(source)).toEqual(
+        [],
+      );
+      const target = ok(await get(e.u, `/categories/${mkt['id']}/lifecycle`));
+      const into = (source['items'] as Json[]).find((i) => i['transition'] === 'MERGE')!;
+      const from = (target['items'] as Json[]).find((i) =>
+        (i['changedFields'] as string[] | undefined)?.includes('MERGED_FROM'),
+      )!;
+      return [
+        (into['detailRefs'] as Json)['label'],
+        (from['detailRefs'] as Json)['label'],
+        (from['detailRefs'] as Json)['reassigned'],
+      ];
+    };
+    expect(await labels()).toEqual(['Supermercado', 'Super', 3]);
+    const fresh = ok(await get(e.u, `/categories/${mkt['id']}`));
+    ok(
+      await h.call('PATCH', `${W(e.u)}/categories/${mkt['id']}`, {
+        token: e.u.token,
+        body: { name: 'Super y almacén' },
+        headers: {
+          ...ifMatch(fresh['version'] as number),
+          'content-type': 'application/merge-patch+json',
+        },
+      }),
+    );
+    expect(await labels()).toEqual(['Supermercado', 'Super', 3]);
   }, 120_000);
 
   it('[TC-CLASSIFICATION-MERGE-018] las filas de una importación en revisión pasan a la destino', async () => {

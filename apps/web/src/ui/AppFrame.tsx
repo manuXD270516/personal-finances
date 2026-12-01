@@ -12,16 +12,16 @@ import { WorkspaceSelector } from './identity/IdentityViews';
 import { switchLocalePath, type UiLocale } from './identity/logic';
 import { localized, useSession } from './session-context';
 import { NotificationBell } from './notifications/NotificationBell';
-import { RecurringNavCount } from './recurring/RecurringNavCount';
+import { BottomBar, MoreDrawer, NavGroups } from './shell/MobileNav';
 import {
   activeNav,
   initialOf,
   isNotificationsRoute,
-  NAV_ITEMS,
   NEW_TRANSACTION_PATH,
+  showBottomBar,
   showQuickAdd,
-  type NavKey,
 } from './shell/nav';
+import { ChevronIcon } from './shell/NavIcon';
 
 // `beforeinstallprompt` llega una sola vez y puede adelantarse al botón de Mis preferencias: la escucha se registra al
 // cargar el módulo del marco (change add-pwa-install, decisión 4).
@@ -33,7 +33,8 @@ const LOCALE_NAME: Record<UiLocale, 'es-BO' | 'en-US' | 'pt-BR'> = { es: 'es-BO'
 /**
  * Marco de las páginas autenticadas (docs/28 §2.1, §10): enlace "saltar al contenido", barra superior (`banner`) con
  * producto, selector de workspace y menú de usuario (preferencias, nuevo workspace, idioma, cerrar sesión),
- * navegación principal (sidebar desde 768 px, panel plegable en móvil) con `aria-current` y el contenido en `main`.
+ * navegación principal (barra lateral agrupada desde 768 px; bajo 768 px, barra inferior y cajón «Más», change
+ * refine-mobile-navigation) con `aria-current` y el contenido en `main`.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const t = useTranslations('App');
@@ -43,34 +44,22 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/';
   const { state, selectWorkspace, logout } = useSession();
   const [switching, setSwitching] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
-  const navId = useId();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
 
   // Tras un envío rechazado por la validación, el foco va al resumen o al primer campo inválido (decisión 2 del change).
   useFocusFirstErrorOnSubmit();
 
-  // En móvil, el panel de navegación se cierra al cambiar de ruta.
-  useEffect(() => setNavOpen(false), [pathname]);
+  // El cajón «Más» se cierra al cambiar de ruta.
+  useEffect(() => setMoreOpen(false), [pathname]);
 
-  const frame = (body: ReactNode, bar?: ReactNode, nav?: ReactNode) => (
+  const frame = (body: ReactNode, bar?: ReactNode, nav?: ReactNode, mobile?: ReactNode) => (
     <NoticesProvider>
       <a className="pf-skip" href="#contenido">
         {t('skipToContent')}
       </a>
       <div className="pf-shell">
         <header className="pf-topbar">
-          {nav ? (
-            <button
-              type="button"
-              className="pf-icon-button pf-nav-toggle"
-              aria-expanded={navOpen}
-              aria-controls={navId}
-              onClick={() => setNavOpen((open) => !open)}
-            >
-              <MenuIcon />
-              <span className="pf-sr-only">{t('menu')}</span>
-            </button>
-          ) : null}
           <a className="pf-brand" href={localized(locale, '/')}>
             <span className="pf-brand-mark" aria-hidden="true">
               PF
@@ -82,7 +71,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
           {bar}
         </header>
         {nav ? (
-          <nav id={navId} className="pf-sidenav" aria-label={t('nav')} data-open={navOpen}>
+          <nav className="pf-sidenav" aria-label={t('nav')}>
             {nav}
           </nav>
         ) : null}
@@ -91,6 +80,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         </main>
         {/* Región de avisos persistente: montada también mientras carga (change add-quick-capture). */}
         <NoticeRegion />
+        {mobile}
       </div>
     </NoticesProvider>
   );
@@ -111,6 +101,19 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   const { me, active } = state;
   const current = activeNav(pathname);
+  const canEdit = active?.role === 'OWNER' || active?.role === 'EDITOR';
+  const selector = (
+    <WorkspaceSelector
+      t={(key, values) => t(key as never, values as never)}
+      memberships={me.memberships}
+      activeId={active?.workspaceId}
+      busy={switching}
+      onSelect={(id) => {
+        setSwitching(true);
+        void selectWorkspace(id).finally(() => setSwitching(false));
+      }}
+    />
+  );
   return frame(
     <>
       {active?.isDemo ? (
@@ -122,18 +125,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       {children}
     </>,
     <>
-      <div className="pf-ws">
-        <WorkspaceSelector
-          t={(key, values) => t(key as never, values as never)}
-          memberships={me.memberships}
-          activeId={active?.workspaceId}
-          busy={switching}
-          onSelect={(id) => {
-            setSwitching(true);
-            void selectWorkspace(id).finally(() => setSwitching(false));
-          }}
-        />
-      </div>
+      <div className="pf-ws pf-topbar-ws">{selector}</div>
       {showQuickAdd(pathname, active?.role) ? (
         // Acceso directo al alta (add-quick-capture): solo quien puede editar y no dentro del alta.
         <a className="pf-quick-add" href={localized(locale, NEW_TRANSACTION_PATH)}>
@@ -155,64 +147,110 @@ export function AppFrame({ children }: { children: ReactNode }) {
         {t('ready')}
       </span>
     </>,
-    <ul className="pf-nav-list">
-      {NAV_ITEMS.map((item) => (
-        <li key={item.key}>
-          <a
-            className="pf-nav-link"
-            href={localized(locale, item.path)}
-            aria-current={current === item.key ? 'page' : undefined}
-          >
-            <NavIcon name={item.key} />
-            <span>{t(item.key)}</span>
-            {item.key === 'recurring' ? <RecurringNavCount /> : null}
-          </a>
-        </li>
-      ))}
-    </ul>,
+    <NavGroups locale={locale} current={current} />,
+    <>
+      {showBottomBar(pathname) ? (
+        <BottomBar
+          locale={locale}
+          current={current}
+          canRegister={canEdit}
+          moreOpen={moreOpen}
+          onMore={() => setMoreOpen(true)}
+          moreRef={moreRef}
+        />
+      ) : null}
+      <MoreDrawer
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        triggerRef={moreRef}
+        locale={locale}
+        current={current}
+        workspace={<div className="pf-ws pf-drawer-ws">{selector}</div>}
+      />
+    </>,
   );
 }
 
-/** Menú de usuario como disclosure: Escape y clic fuera lo cierran; Escape devuelve el foco al botón. */
-function UserMenu({
+/**
+ * Cierra un disclosure con un clic fuera o con Escape, escuchando en `document` (no en el contenedor): en WebKit el
+ * clic no enfoca el botón y el foco queda en `body`, donde un `onKeyDown` del contenedor no recibe la tecla
+ * (D533, TC-PLATFORM-WEBUI-025). Con Escape devuelve el foco al botón. Devuelve la función que quita los oyentes.
+ */
+export function dismissOnOutsideOrEscape(
+  doc: EventTarget,
+  isOutside: (target: Node) => boolean,
+  close: () => void,
+  focusToggle: () => void,
+): () => void {
+  const onPointer = (e: Event) => {
+    if (isOutside(e.target as Node)) close();
+  };
+  const onKey = (e: Event) => {
+    if ((e as KeyboardEvent).key !== 'Escape') return;
+    close();
+    focusToggle();
+  };
+  doc.addEventListener('pointerdown', onPointer);
+  doc.addEventListener('keydown', onKey);
+  return () => {
+    doc.removeEventListener('pointerdown', onPointer);
+    doc.removeEventListener('keydown', onKey);
+  };
+}
+
+/** `popover` es Newly (2025-01-27): sin soporte, el menú cae al disclosure con `hidden` y las escuchas de documento (D500). */
+const supportsPopover = (): boolean =>
+  typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
+
+/**
+ * Menú de usuario con `popover="auto"` y `popovertarget` (M-08 del change refine-mobile-navigation): el navegador cierra con
+ * un clic fuera y con Escape. Escape devuelve además el foco al botón con una escucha en `document` mientras está abierto:
+ * en WebKit el clic no enfoca el botón y el foco queda en `body`, donde el navegador no lo restituye (D533,
+ * TC-PLATFORM-WEBUI-025).
+ */
+export function UserMenu({
   greeting,
   initial,
   pathname,
   onLogout,
+  nativePopover,
 }: {
   greeting: string;
   initial: string;
   pathname: string;
   onLogout: () => void;
+  /** Fuerza el modo (pruebas); por omisión se detecta el soporte de `popover`. */
+  nativePopover?: boolean;
 }) {
   const t = useTranslations('App');
   const tLocales = useTranslations('Locales');
   const locale = useLocale();
   const [open, setOpen] = useState(false);
+  const [native] = useState(() => nativePopover ?? supportsPopover());
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
-  }, [open]);
+    if (native) {
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') toggleRef.current?.focus();
+      };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
+    // Respaldo sin `popover`: clic fuera y Escape cierran el disclosure.
+    return dismissOnOutsideOrEscape(
+      document,
+      (target) => !!rootRef.current && !rootRef.current.contains(target),
+      () => setOpen(false),
+      () => toggleRef.current?.focus(),
+    );
+  }, [open, native]);
 
   return (
-    <div
-      ref={rootRef}
-      className="pf-user"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && open) {
-          setOpen(false);
-          toggleRef.current?.focus();
-        }
-      }}
-    >
+    <div ref={rootRef} className="pf-user">
       <button
         ref={toggleRef}
         type="button"
@@ -220,7 +258,7 @@ function UserMenu({
         data-testid="user-menu"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((o) => !o)}
+        {...(native ? { popoverTarget: panelId } : { onClick: () => setOpen((o) => !o) })}
       >
         <span className="pf-avatar" aria-hidden="true">
           {initial}
@@ -231,7 +269,17 @@ function UserMenu({
         <span className="pf-sr-only">{t('userMenu')}</span>
         <ChevronIcon />
       </button>
-      <div id={panelId} className="pf-user-panel" hidden={!open}>
+      <div
+        id={panelId}
+        className="pf-user-panel"
+        {...(native
+          ? {
+              popover: 'auto' as const,
+              onToggle: (e: React.SyntheticEvent) =>
+                setOpen((e.nativeEvent as ToggleEvent).newState === 'open'),
+            }
+          : { hidden: !open })}
+      >
         <ul>
           <li>
             <a className="pf-menu-item" href={localized(locale, '/preferencias')}>
@@ -273,62 +321,5 @@ function UserMenu({
         </button>
       </div>
     </div>
-  );
-}
-
-const svgProps = {
-  className: 'pf-icon',
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-  focusable: false,
-} as const;
-
-function MenuIcon() {
-  return (
-    <svg {...svgProps}>
-      <path d="M4 6h16M4 12h16M4 18h16" />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg {...svgProps} style={{ width: '1rem', height: '1rem' }}>
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-/** Iconos de trazo dibujados en línea (sin dependencia ni recursos externos); solo decorativos. */
-const NAV_PATHS: Record<NavKey, string> = {
-  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
-  transactions: 'M7 7h13m0 0-3-3m3 3-3 3M17 17H4m0 0 3-3m-3 3 3 3',
-  accounts: 'M3 7h18v12H3zM3 11h18M7 15h3',
-  fx: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15m0 5v-5h5',
-  classification: 'M3 4h7l10 10-6 6L4 10zM7.5 7.5h.01',
-  rules: 'M4 6h16M4 12h10M4 18h6M18 14l3 3-3 3M21 17h-7',
-  planning: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h3',
-  recurring: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5',
-  cashFlow: 'M3 17l5-6 4 3 4-7 5 5M3 21h18',
-  forecasts: 'M3 20V4M3 20h18M7 15l4-4 3 3 6-7M7 9v3M11 7v3M14 9v3M20 5v3',
-  spendingAnomalies: 'M3 20h18M6 17l4-5 3 3 5-7M18 8h-3m3 0v3',
-  goals: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
-  debt: 'M3 6h18v12H3zM3 10h18M7 15h4M15 15h2',
-  reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  documents: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
-  settings:
-    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4',
-};
-
-function NavIcon({ name }: { name: NavKey }) {
-  return (
-    <svg {...svgProps}>
-      <path d={NAV_PATHS[name]} />
-    </svg>
   );
 }

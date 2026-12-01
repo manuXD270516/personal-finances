@@ -28,8 +28,11 @@ export async function generateMetadata({
  */
 export async function generateViewport(): Promise<Viewport> {
   const scheme = themeSchemeFromCookie((await cookies()).get(THEME_COOKIE)?.value);
-  if (scheme) return { colorScheme: scheme, themeColor: THEME_COLOR[scheme] };
+  // `viewport-fit=cover` (change refine-mobile-navigation, M-12): la página ocupa toda la pantalla y la barra inferior y la
+  // superior reservan el área segura con `env(safe-area-inset-*)`.
+  if (scheme) return { viewportFit: 'cover', colorScheme: scheme, themeColor: THEME_COLOR[scheme] };
   return {
+    viewportFit: 'cover',
     colorScheme: 'light dark',
     themeColor: [
       { media: '(prefers-color-scheme: light)', color: THEME_COLOR.light },
