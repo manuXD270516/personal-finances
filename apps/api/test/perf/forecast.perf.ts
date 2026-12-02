@@ -9,7 +9,7 @@ import { runForecastRunner, type ForecastingRuntime } from '@pf/forecasting/inte
 import { identityWorkspaceTimeZones } from '@pf/identity/interface/identity.module';
 import { loadConfig } from '@pf/platform/config';
 import { PgOutboxWriter } from '@pf/platform/events';
-import { systemClock } from '@pf/shared-kernel';
+import { FixedClock, Instant } from '@pf/shared-kernel';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Client, Pool } from 'pg';
 import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createApiRuntime, type ApiRuntime } from '../../src/api/create-api-runtime.js';
 import { AUDIT_POLICIES, financeRuntimes, LIFECYCLE_MACHINES } from '../../src/identity/identity-wiring.js';
 import { eventSchemaRegistry } from '../../src/runtime/event-contracts.js';
-import { LARGE_MAIN_WORKSPACE_ID } from '../../src/seed/large/large-plan.js';
+import { LARGE_MAIN_WORKSPACE_ID, LARGE_MANIFEST } from '../../src/seed/large/large-plan.js';
 import { MINIMAL_USERS, runSeed } from '../../src/seed/run-seed.js';
 import { apiConfig, baseEnv, capturingLogger, workerConfig } from '../support/harness.js';
 import { recordSuiteLoad } from './background-load.js';
@@ -45,6 +45,19 @@ const WS = LARGE_MAIN_WORKSPACE_ID;
 const W = `/api/v1/workspaces/${WS}`;
 const apiLog = capturingLogger('finance-api', 'api', 'warn');
 const workerLog = capturingLogger('finance-worker', 'worker', 'warn');
+/**
+ * Reloj del worker: un día después de la última fecha del Large Seed (mediodía en La Paz), como en `anomalies.perf.ts`.
+ * El Large Seed termina en `LARGE_MANIFEST.anchorDate`; con el reloj del sistema, dos o más periodos sin datos tras esa
+ * fecha cortan la historia por huecos (`ReadinessGate.applyGaps`) y la corrida falla sin series válidas (nightly del
+ * 2026-12-02: `FAILED`, 0 series). La fila mide el costo del servicio, no el paso del tiempo.
+ */
+const clock = new FixedClock(Instant.parse(`${nextDay(LARGE_MANIFEST.anchorDate)}T16:00:00Z`));
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
 
 let runtime: ApiRuntime;
 let worker: Pool;
@@ -145,14 +158,14 @@ beforeAll(async () => {
   worker = new Pool({ connectionString: deps.workerDatabaseUrl, max: 6 });
   const audit = createAuditRuntime({
     pool: worker,
-    clock: systemClock,
+    clock,
     policies: AUDIT_POLICIES,
     timeZones: identityWorkspaceTimeZones(worker),
     machines: LIFECYCLE_MACHINES,
   });
   const finance = financeRuntimes({
     pool: worker,
-    clock: systemClock,
+    clock,
     audit: audit.port,
     lifecycle: audit.lifecycle,
     lifecycleQuery: audit.lifecycleQuery,
@@ -177,6 +190,17 @@ describe('NFR-PERF-012: corrida de pronóstico del workspace principal del Large
     expect(requested.status, JSON.stringify(requested.body)).toBe(202);
     const operation = requested.body as { id?: string; resource?: { id?: string } };
     const runId = String(operation.resource?.id ?? operation.id);
+    // La API registra la solicitud con el reloj real; el runner (reloj fijo, anterior) solo reclama lo ya vencido.
+    const admin = new Client({ connectionString: deps.superuserUrl });
+    await admin.connect();
+    try {
+      await admin.query(
+        'UPDATE forecasting.forecast_run SET next_attempt_at = $2::timestamptz WHERE id = $1',
+        [runId, clock.now().toString()],
+      );
+    } finally {
+      await admin.end();
+    }
 
     let status = '';
     for (let i = 0; i < 60 && !['COMPLETED', 'INSUFFICIENT_DATA', 'FAILED'].includes(status); i += 1) {
