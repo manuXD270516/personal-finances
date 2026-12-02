@@ -43,6 +43,17 @@ describe('ForecastRun', () => {
     expect(() => run.start('2026-12-01T10:03:00.000Z')).toThrow();
   });
 
+  it('[TC-FORECAST-SERVICE-041] tras un reintento, el intento sin datos suficientes deja failureReason en null', () => {
+    const run = requested();
+    run.start('2026-12-01T10:01:00.000Z');
+    expect(run.failAttempt('SERVICE_UNAVAILABLE', '2026-12-01T10:02:00.000Z')).toBe('RETRY');
+    expect(run.snapshot.failureReason).toBe('SERVICE_UNAVAILABLE');
+    run.start('2026-12-01T10:08:00.000Z');
+    run.noData({ at: '2026-12-01T10:09:00.000Z', asOfPeriod: '2026-10', seriesInsufficient: 2 });
+    expect(run.status).toBe('INSUFFICIENT_DATA');
+    expect(run.snapshot.failureReason).toBeNull();
+  });
+
   it('[TC-FORECAST-SERVICE-029] reintenta a los 5, 15, 45 y 135 minutos y falla al quinto intento', () => {
     const run = requested();
     let at = '2026-12-01T10:00:00.000Z';

@@ -5,16 +5,18 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Corrida sin datos suficientes informada sin error"
 scenario: "Operación y recorrido de la corrida sin datos"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-005","FR-FORECAST-006"]
 nfr: []
 invariants: []
 priority: high
 type: integration
 level: api
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - packages/contexts/forecasting/src/application/insufficient-data.test.ts
+  - apps/api/test/api/forecasting.api.test.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["run","lifecycle","outbox"]

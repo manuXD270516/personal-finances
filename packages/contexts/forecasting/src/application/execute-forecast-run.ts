@@ -20,6 +20,7 @@ import {
   ReadinessGate,
   VariableHistoryBuilder,
   VariableLiquidOutflowBuilder,
+  isPrincipalSeries,
   seriesKey,
   FORECAST_GENERATED_EVENT_TYPE,
   type CategoryInfo,
@@ -148,8 +149,12 @@ export class ExecuteForecastRun {
 
     // Lectura y preparación (transacción cerrada antes de llamar al servicio).
     const prepared = await deps.uow.run(workspaceId, () => this.prepare(workspaceId));
-    const sendable = prepared.evaluated.filter((s) => s.readiness !== 'INSUFFICIENT');
-    if (sendable.length === 0) {
+    // El resultado lo deciden solo las series principales (D534): sin ninguna con datos suficientes no se llama al
+    // servicio, aunque haya series líquidas con datos.
+    const principalSendable = prepared.evaluated.filter(
+      (s) => isPrincipalSeries(s.scope) && s.readiness !== 'INSUFFICIENT',
+    );
+    if (principalSendable.length === 0) {
       await deps.uow.run(workspaceId, () => this.finishNoData(workspaceId, runId, prepared));
       return { kind: 'INSUFFICIENT_DATA', runId };
     }
@@ -271,6 +276,8 @@ export class ExecuteForecastRun {
       currentPeriod,
       range,
       resolved: resolvedOut,
+      historyFrom: gaps.periods[0]?.label ?? null,
+      truncated: gaps.truncated,
     });
     const collector = rates.collector();
     const known = KnownFutureCalculator.compute({
@@ -306,6 +313,9 @@ export class ExecuteForecastRun {
       readonly currentPeriod: PeriodLabel;
       readonly range: { readonly dateFrom: string; readonly dateTo: string };
       readonly resolved: readonly ResolvedInput[];
+      /** Primer periodo de la historia tras la regla de huecos; `null` si el tramo vacío llega al último terminado. */
+      readonly historyFrom: string | null;
+      readonly truncated: boolean;
     },
   ): Promise<EvaluatedSeries[]> {
     const { deps } = this;
@@ -328,7 +338,14 @@ export class ExecuteForecastRun {
     const lastFinished = shiftLabel(input.currentPeriod, -1);
     const out: EvaluatedSeries[] = [];
     for (const [code, h] of history.byCurrency) {
-      const labels = [...h.periods.keys()].filter((l) => l <= lastFinished).sort();
+      // Misma regla de huecos que las series principales: la historia empieza tras el último tramo vacío.
+      const labels = input.truncated
+        ? input.historyFrom === null
+          ? []
+          : [...h.periods.keys()]
+              .filter((l) => l >= (input.historyFrom as string) && l <= lastFinished)
+              .sort()
+        : [...h.periods.keys()].filter((l) => l <= lastFinished).sort();
       const first = labels[0];
       const values: { period: string; value: ReturnType<typeof dec>; txCount: number }[] = [];
       if (first) {
@@ -343,6 +360,7 @@ export class ExecuteForecastRun {
           scale: h.scale,
           values,
           thresholds: deps.settings.thresholds,
+          truncated: input.truncated,
         }),
       );
     }
@@ -356,6 +374,7 @@ export class ExecuteForecastRun {
     refs: ReadonlyMap<string, string>,
     response: ForecastResponseV1 | null,
     requested: ForecastRequestV1 | null,
+    noData = false,
   ): {
     stored: StoredSeries[];
     published: number;
@@ -372,7 +391,9 @@ export class ExecuteForecastRun {
     let invalid = 0;
     let insufficient = 0;
     for (const s of prepared.evaluated) {
-      const liquid = s.scope === 'LIQUID_VARIABLE_OUTFLOW';
+      const liquid = !isPrincipalSeries(s.scope);
+      // Corrida sin datos (D536): una serie líquida con datos no se pronosticó, así que no se guarda.
+      if (noData && liquid && s.readiness !== 'INSUFFICIENT') continue;
       const ref = refs.get(seriesKey(s)) ?? `x${stored.length + 1}`;
       const seriesCurrency = s.currency ?? prepared.currency;
       const seriesScale = s.scale ?? prepared.scale;
@@ -600,7 +621,15 @@ export class ExecuteForecastRun {
     const now = deps.clock.now().toString();
     const startedAt = run.snapshot.startedAt;
     const before = run.snapshot;
-    const { stored, insufficient } = this.storedFor(runId, workspaceId, prepared, new Map(), null, null);
+    const { stored, insufficient } = this.storedFor(
+      runId,
+      workspaceId,
+      prepared,
+      new Map(),
+      null,
+      null,
+      true,
+    );
     run.noData({ at: now, asOfPeriod: prepared.asOfPeriod, seriesInsufficient: insufficient });
     await this.save(run, before.version);
     await deps.series.insertAll(stored);

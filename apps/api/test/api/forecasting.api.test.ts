@@ -155,7 +155,7 @@ const bob = (amount: string) => ({ amount, currency: 'BOB' });
 const MONTHS = ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'];
 
 /** Workspace con 8 periodos terminados de gasto en una categoría (datos ficticios). */
-async function scenario(label: string) {
+async function scenario(label: string, months: readonly string[] = MONTHS) {
   const owner = await user(`kc-fc-${label}-${randomUUID()}`);
   const editor = await join(owner, await user(`kc-fc-${label}-ed-${randomUUID()}`), 'EDITOR');
   const viewer = await join(owner, await user(`kc-fc-${label}-vw-${randomUUID()}`), 'VIEWER');
@@ -176,7 +176,7 @@ async function scenario(label: string) {
     'id'
   ] as string;
   await ok(post(owner, '/periods', { through: '2027-03-31' }), 200);
-  for (const [i, m] of MONTHS.entries()) {
+  for (const [i, m] of months.entries()) {
     const amount = (900 + i * 25).toFixed(2);
     await ok(
       post(owner, '/transactions', {
@@ -704,6 +704,64 @@ describe('banda del gasto variable predicho en el calendario y en el Home (add-p
       stale: false,
     });
     expect((summary['cashFlow'] as any).predictedShortfall).toMatchObject({ currency: 'BOB' });
+  });
+});
+
+describe('corrida sin registros en los dos últimos periodos (fix-forecast-run-insufficient-data)', () => {
+  let s: Awaited<ReturnType<typeof scenario>>;
+  let r2: string;
+  let r3: string;
+  const generated = async () =>
+    (
+      await worker.query(
+        `SELECT 1 FROM platform.outbox WHERE workspace_id = $1 AND event_type = 'forecast.ForecastGenerated'`,
+        [s.owner.ws],
+      )
+    ).rowCount;
+  beforeAll(async () => {
+    clock.set(Instant.parse('2026-11-05T16:00:00Z'));
+    // Transacciones de 2026-03 a 2026-08 y nada en 2026-09 ni 2026-10.
+    s = await scenario('nodata', MONTHS.slice(0, 6));
+    // R2 se completa el 2026-10-20 y queda como el pronóstico vigente.
+    clock.set(Instant.parse('2026-10-20T12:00:00Z'));
+    r2 = (checked('requestForecastRun', 202, await post(s.editor, '/forecasts'))['id'] as string) ?? '';
+    await drain();
+    expect(checked('getForecastRun', 200, await get(s.viewer, `/forecasts/${r2}`))['status']).toBe(
+      'COMPLETED',
+    );
+  }, 240_000);
+
+  it('[TC-FORECAST-SERVICE-041] [TC-FORECAST-SERVICE-046] la corrida termina sin datos suficientes, sin llamar al servicio y sin hecho', async () => {
+    clock.set(Instant.parse('2026-11-02T12:00:00Z'));
+    const generatedBefore = await generated();
+    const op = checked('requestForecastRun', 202, await post(s.editor, '/forecasts'));
+    r3 = op['id'] as string;
+    const calls = fakeCalls;
+    await drain();
+    expect(fakeCalls).toBe(calls);
+    const run = checked('getForecastRun', 200, await get(s.viewer, `/forecasts/${r3}`));
+    expect(run).toMatchObject({
+      status: 'INSUFFICIENT_DATA',
+      failureReason: null,
+      seriesCount: { published: 0, insufficient: 2, invalid: 0 },
+    });
+    const operation = checked('getOperation', 200, await get(s.owner, `/operations/${r3}`));
+    expect(operation).toMatchObject({ kind: 'FORECAST', status: 'SUCCEEDED' });
+    const lifecycle = checked(
+      'getForecastRunLifecycle',
+      200,
+      await get(s.viewer, `/forecasts/${r3}/lifecycle`),
+    );
+    expect(lifecycle['path']).toEqual(['REQUESTED', 'RUNNING', 'INSUFFICIENT_DATA']);
+    expect(await generated()).toBe(generatedBefore);
+  });
+
+  it('[TC-FORECAST-SERVICE-048] la corrida anterior sigue vigente, sin marca de desactualizada y con el último intento sin datos', async () => {
+    const latest = checked('getLatestForecast', 200, await get(s.viewer, '/forecasts/latest'));
+    expect(latest['status']).toBe('AVAILABLE');
+    expect(latest['run']).toMatchObject({ id: r2 });
+    expect(latest['stale']).toBe(false);
+    expect(latest['lastAttempt']).toMatchObject({ status: 'INSUFFICIENT_DATA', failureReason: null });
   });
 });
 

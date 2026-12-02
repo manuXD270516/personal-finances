@@ -5,16 +5,17 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Resultado de la corrida decidido por las series principales"
 scenario: "Series principales enviadas y ninguna válida"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-002","FR-FORECAST-005"]
 nfr: []
 invariants: []
 priority: high
 type: domain
 level: application
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - packages/contexts/forecasting/src/application/insufficient-data.test.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["run","validation","regression"]
