@@ -83,14 +83,36 @@ describe('audit.audit_log: índices de la vista global y planes (EXPLAIN)', () =
     await migrator?.end();
   });
 
-  /** Plan (JSON) de la consulta con el contexto RLS del workspace; devuelve nodos y relaciones recorridas. */
+  /**
+   * Plan (JSON) de la consulta con el contexto RLS del workspace; devuelve los nodos recorridos. Un `Seq Scan` sobre una
+   * partición mensual sin filas (la ventana rodante crea las del mes en curso y los dos siguientes, vacías y sin
+   * estadísticas) es el plan correcto del planificador y no depende del índice: se descarta de `nodes`. Cualquier
+   * escaneo secuencial sobre una partición con filas sigue contando (y rompe la aserción).
+   */
   async function plan(sql: string, params: unknown[]): Promise<{ nodes: string[]; text: string }> {
-    return inTx(app, { userId: owner, workspaceId: ws }, async () => {
+    const { text, scans } = await inTx(app, { userId: owner, workspaceId: ws }, async () => {
       const { rows } = await app.query<{ 'QUERY PLAN': unknown }>(`EXPLAIN (FORMAT JSON) ${sql}`, params);
       const text = JSON.stringify(rows[0]?.['QUERY PLAN']);
-      const nodes = [...text.matchAll(/"Node Type":"([^"]+)"/g)].map((m) => m[1]!);
-      return { nodes, text };
+      const scans = [...text.matchAll(/"Node Type":"Seq Scan"[^}]*?"Relation Name":"([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      return { text, scans };
     });
+    const emptyScans = new Set<string>();
+    for (const rel of new Set(scans)) {
+      const { rows } = await migrator.query<{ n: string }>(
+        `SELECT count(*) AS n FROM (SELECT 1 FROM audit.${rel} LIMIT 1) t`,
+      );
+      if (rows[0]?.n === '0') emptyScans.add(rel);
+    }
+    let nodes = [...text.matchAll(/"Node Type":"([^"]+)"/g)].map((m) => m[1]!);
+    // Se quita un `Seq Scan` por cada escaneo sobre una partición vacía.
+    for (const rel of scans) {
+      if (!emptyScans.has(rel)) continue;
+      const at = nodes.indexOf('Seq Scan');
+      nodes = nodes.filter((_, i) => i !== at);
+    }
+    return { nodes, text };
   }
 
   const SELECT = 'SELECT * FROM audit.audit_log a WHERE a.workspace_id = $1';

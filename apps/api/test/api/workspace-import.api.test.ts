@@ -139,6 +139,15 @@ beforeAll(async () => {
   expect(repriced.status, JSON.stringify(repriced.body)).toBe(201);
   // Un préstamo desembolsado con un pago (openspec add-loans): cronograma, imputaciones y la definición de cuotas
   // administrada viajan en el export y se remapean al importar.
+  // El reloj es real y el cambio de tasa exige las cuotas vencidas pagadas: el préstamo se desembolsa el primer día del
+  // mes en curso (La_Paz) y su primera cuota vence el mes siguiente, de modo que ninguna cuota está vencida sin pagar
+  // el día en que corra el test (la cuota es la misma de siempre: 30/360, un mes entre desembolso y primer vencimiento).
+  const loanToday = new Date().toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' });
+  const firstOfMonth = (monthsAhead: number): string => {
+    const [y, mo] = loanToday.split('-').map(Number) as [number, number];
+    const idx = mo - 1 + monthsAhead;
+    return `${y + Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}-01`;
+  };
   const loan = await api.post(m.owner, '/loans', {
     name: 'Préstamo (export)',
     account: { create: { name: 'Préstamo respaldo' } },
@@ -147,15 +156,15 @@ beforeAll(async () => {
     annualRate: '0.12',
     termInstallments: 3,
     rateType: 'VARIABLE',
-    disbursementDate: '2026-10-01',
-    firstDueDate: '2026-11-01',
+    disbursementDate: firstOfMonth(0),
+    firstDueDate: firstOfMonth(1),
     disburseNow: true,
   });
   expect(loan.status, JSON.stringify(loan.body)).toBe(201);
   loanId = loan.body['id'] as string;
   const installmentPaid = await api.post(m.owner, `/loans/${loanId}/payments`, {
     amount: money('340.02'),
-    businessDate: '2026-10-05',
+    businessDate: loanToday,
     accountId: m.bank,
   });
   expect(installmentPaid.status, JSON.stringify(installmentPaid.body)).toBe(201);
@@ -163,7 +172,7 @@ beforeAll(async () => {
   // cambio de tasa dejan tres versiones del cronograma, la tasa con su vigencia y un pago extraordinario.
   const prepaid = await api.post(m.owner, `/loans/${loanId}/prepayments`, {
     amount: money('100.00'),
-    businessDate: '2026-10-06',
+    businessDate: loanToday,
     option: 'REDUCE_INSTALLMENT',
     accountId: m.bank,
   });
@@ -171,7 +180,7 @@ beforeAll(async () => {
   const afterPrepayment = await h.call('GET', `${api.base}/loans/${loanId}`, { token: m.owner.token });
   const rateChanged = await h.call('POST', `${api.base}/loans/${loanId}/rate-changes`, {
     token: m.owner.token,
-    body: { annualRate: '0.15', effectiveFrom: '2026-12-01' },
+    body: { annualRate: '0.15', effectiveFrom: firstOfMonth(2) },
     headers: {
       'idempotency-key': randomUUID(),
       'if-match': `"${String(afterPrepayment.body['version'])}"`,
