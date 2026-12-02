@@ -12,9 +12,11 @@ invariants: []
 priority: high
 type: platform
 level: performance
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - apps/api/test/perf/nightly.perf.ts
+  - apps/api/test/perf/suite-order.test.ts
+status: automated
 regression_suite: true
 phase: 7
 tags: ["perf", "nightly", "large-seed", "trends", "fix-trends-report-perf"]
@@ -33,7 +35,7 @@ expected_result:
   - "Objetivo interno de cierre (no es un umbral del nightly): p95 ≤ 400 ms en al menos un nightly programado sobre un runner AMD EPYC, y ≤ 400 ms en todos los nightlies programados de los 7 días siguientes a la fusión, cualquiera sea la CPU"
   - "Las demás filas `report-*` y `reports-summary` no empeoran más de un 10 % frente a la mediana de los nightlies previos con el mismo modelo de CPU"
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-12-02
 ---
 
 # TC-REPORTING-REPORTS-056 — Tendencias de 24 meses bajo el umbral con margen
