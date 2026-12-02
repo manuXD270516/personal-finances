@@ -111,6 +111,11 @@ export class PgClassificationSubjects implements ClassificationSubjectsQuery {
    * Evidencia de clasificación manual (add-rule-suggestions, decisión 2): el filtro va en SQL. El origen desconocido
    * (`category_origin IS NULL`, anterior al motor de reglas) solo cuenta en transacciones registradas a mano o
    * importadas: recurrentes, deudas, metas y sistema las clasificó un proceso, no una persona.
+   *
+   * Solo cuenta la transacción con un único split vigente. Ese conteo va en una unión LATERAL correlacionada por
+   * (workspace_id, transaction_id): obliga al planificador a usar transaction_split_tx_idx aun cuando el workspace es
+   * recién creado y sus estadísticas están vacías (fix-category-suggestions-perf: con la unión plana y el NOT EXISTS
+   * cruzaba todos los splits del workspace por cada transacción, costo cuadrático: 5 000 filas en ~4,5 s).
    */
   async listEvidence(input: Parameters<ClassificationSubjectsQuery['listEvidence']>[0]) {
     const limit = Math.min(Math.max(input.limit, 1), MAX_SUBJECTS);
@@ -120,9 +125,12 @@ export class PgClassificationSubjects implements ClassificationSubjectsQuery {
              t.transaction_date::text AS transaction_date, t.review_status
         FROM txn.transaction t
         JOIN fx.currency c ON c.code = t.currency
-        JOIN txn.transaction_split s
-          ON s.workspace_id = t.workspace_id AND s.transaction_id = t.id AND s.superseded_in_revision IS NULL
-        JOIN classification.category cat ON cat.id = s.category_id AND cat.workspace_id = s.workspace_id
+        JOIN LATERAL (
+          SELECT s0.id, s0.category_id, s0.category_origin, count(*) OVER () AS current_splits
+            FROM txn.transaction_split s0
+           WHERE s0.workspace_id = t.workspace_id AND s0.transaction_id = t.id AND s0.superseded_in_revision IS NULL
+        ) s ON s.current_splits = 1
+        JOIN classification.category cat ON cat.id = s.category_id AND cat.workspace_id = t.workspace_id
        WHERE t.workspace_id = ${input.workspaceId}
          AND t.kind IN ('INCOME', 'EXPENSE', 'REFUND') AND t.status <> 'VOIDED' AND t.debt_role IS NULL
          AND t.transaction_date BETWEEN ${input.from}::date AND ${input.to}::date
@@ -130,10 +138,6 @@ export class PgClassificationSubjects implements ClassificationSubjectsQuery {
          AND cat.system_code IS DISTINCT FROM 'UNCATEGORIZED'
          AND cat.system_code IS DISTINCT FROM 'UNCATEGORIZED_INCOME'
          AND (s.category_origin = 'MANUAL' OR (s.category_origin IS NULL AND t.source IN ('MANUAL', 'IMPORT')))
-         AND NOT EXISTS (
-           SELECT 1 FROM txn.transaction_split o
-            WHERE o.workspace_id = t.workspace_id AND o.transaction_id = t.id
-              AND o.superseded_in_revision IS NULL AND o.id <> s.id)
        ORDER BY t.transaction_date DESC, t.id DESC
        LIMIT ${limit + 1}`.execute(db());
     const page = rows.slice(0, limit);
