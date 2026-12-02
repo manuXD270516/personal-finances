@@ -13,7 +13,7 @@ Causa, verificada en el código: la regla de huecos corta la historia de las ser
 - `INVALID_OUTPUT` queda para el caso real: se enviaron series principales y ninguna volvió válida.
 - La corrida sin datos se informa sin error: operación `SUCCEEDED`, recorrido con el paso a sin datos suficientes, sin hecho `forecast.ForecastGenerated.v1`, sin marca de pronóstico desactualizado y con el estado «sin datos suficientes» en el panel del servicio.
 
-**Fuera de alcance:** explicar en la vista los periodos que faltan cuando no hay pronóstico vigente (pregunta 3 de docs/88); pronosticar las series líquidas sin series principales (pregunta 2); cambios de umbrales, de la regla de huecos para las series principales o del servicio Python; migraciones y contratos.
+**Fuera de alcance:** explicar en la vista los periodos que faltan cuando no hay pronóstico vigente (D537); pronosticar las series líquidas sin series principales (D536); cambios de umbrales, de la regla de huecos para las series principales o del servicio Python; migraciones y contratos.
 
 ## Capabilities
 

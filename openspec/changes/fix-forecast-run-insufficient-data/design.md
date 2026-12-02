@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Decisión del owner D534 ([docs/88](../../../docs/88-forecast-insufficient-data-decision.md), 2026-12-02): si todas las series de gasto quedan insuficientes, la corrida de pronóstico termina `INSUFFICIENT_DATA` y la vista muestra el aviso de datos insuficientes, no un error.
+Decisiones del owner D534–D537 ([docs/88](../../../docs/88-forecast-insufficient-data-decision.md), 2026-12-02): si todas las series de gasto quedan insuficientes, la corrida de pronóstico termina `INSUFFICIENT_DATA` y la vista muestra el aviso de datos insuficientes, no un error.
 
 Código actual (contexto `@pf/forecasting`, verificado el 2026-12-02):
 
@@ -26,13 +26,13 @@ La capability `forecast/expense-forecasting` existe solo en los changes activos 
 **No objetivos**
 
 - Cambiar umbrales (`FORECASTING_MIN_PERIODS_*`), la regla de huecos de las series principales o el servicio Python.
-- Explicar en la vista los periodos que faltan cuando no hay pronóstico vigente (pregunta 3 de docs/88).
-- Pronosticar las series líquidas sin series principales (pregunta 2 de docs/88).
+- Explicar en la vista los periodos que faltan cuando no hay pronóstico vigente (D537).
+- Pronosticar las series líquidas sin series principales (D536).
 - Migraciones, OpenAPI, eventos o códigos de error nuevos.
 
 ## Decisiones
 
-1. **Series principales y líquidas.** Se llama «series principales» a las que produce `ReadinessGate.evaluate` (`TOTAL_EXPENSE`, `TOTAL_INCOME`, `CATEGORY_GROUP`, `CATEGORY`, `OTHER_CATEGORIES`) y «líquidas» a las `LIQUID_VARIABLE_OUTFLOW`. Es la misma partición que ya usan los contadores de la corrida (`storedFor` excluye las líquidas). El ingreso total cuenta como principal (pregunta 1 de docs/88, recomendación A: no cambia el comportamiento actual ni el requirement del change 64). Se agrega en el dominio un predicado puro `isPrincipalSeries(scope)` (o equivalente en `readiness-gate.ts`) para no repetir la comparación con `'LIQUID_VARIABLE_OUTFLOW'` en la aplicación.
+1. **Series principales y líquidas.** Se llama «series principales» a las que produce `ReadinessGate.evaluate` (`TOTAL_EXPENSE`, `TOTAL_INCOME`, `CATEGORY_GROUP`, `CATEGORY`, `OTHER_CATEGORIES`) y «líquidas» a las `LIQUID_VARIABLE_OUTFLOW`. Es la misma partición que ya usan los contadores de la corrida (`storedFor` excluye las líquidas). El ingreso total cuenta como principal (D535: no cambia el comportamiento actual ni el requirement del change 64). Se agrega en el dominio un predicado puro `isPrincipalSeries(scope)` (o equivalente en `readiness-gate.ts`) para no repetir la comparación con `'LIQUID_VARIABLE_OUTFLOW'` en la aplicación.
 
 2. **Decisión de enviar.** En `ExecuteForecastRun.process`:
    - `principalSendable = prepared.evaluated.filter(s => isPrincipalSeries(s.scope) && s.readiness !== 'INSUFFICIENT')`.
@@ -41,7 +41,7 @@ La capability `forecast/expense-forecasting` existe solo en los changes activos 
 
    *Alternativa descartada:* llamar al servicio con las líquidas y decidir después (`finishComplete` con `published === 0` ⇒ `noData`). Gasta una llamada de hasta 300 s y deja series líquidas `PUBLISHED` en una corrida que no se vuelve vigente.
 
-3. **Series guardadas en una corrida sin datos.** `finishNoData` guarda, como hoy, todas las series principales con `status = INSUFFICIENT`, sus `readinessReasons` y sus conocidos, y las líquidas `INSUFFICIENT`. Una líquida con `readiness` `SIMPLE` o `MODEL` **no se guarda** en esa corrida (pregunta 2 de docs/88, recomendación A): no se pronosticó, y guardarla como `INSUFFICIENT` contradiría su `readiness` o, con `storedFor` actual, la dejaría `INVALID` con un `INVALID_OUTPUT` falso. Se implementa con un parámetro de `storedFor` (por ejemplo `mode: 'noData'`) o filtrando antes de llamarlo; no cambia `StoredSeriesStatus`.
+3. **Series guardadas en una corrida sin datos.** `finishNoData` guarda, como hoy, todas las series principales con `status = INSUFFICIENT`, sus `readinessReasons` y sus conocidos, y las líquidas `INSUFFICIENT`. Una líquida con `readiness` `SIMPLE` o `MODEL` **no se guarda** en esa corrida (D536): no se pronosticó, y guardarla como `INSUFFICIENT` contradiría su `readiness` o, con `storedFor` actual, la dejaría `INVALID` con un `INVALID_OUTPUT` falso. Se implementa con un parámetro de `storedFor` (por ejemplo `mode: 'noData'`) o filtrando antes de llamarlo; no cambia `StoredSeriesStatus`.
 
 4. **Resultado de la corrida sin datos** (sin cambios en `ForecastRun`, la transición `NO_DATA` ya existe):
 
@@ -87,7 +87,7 @@ Ninguno nuevo ni modificado.
 
 - **Menos historia para la banda del flujo de caja.** Un workspace con un tramo vacío de 2 o más periodos verá la banda con la historia posterior al tramo o, si es reciente, sin banda (`predicted.reason = INSUFFICIENT_DATA` cuando la corrida vigente no tiene la serie con datos). Es lo que pedía la spec del change 66; hoy la banda se calculaba con ceros que no son gasto real.
 - **Corrida sin datos tras una vigente vieja.** Si la vigente tiene más de 35 días, la vista la sigue marcando desactualizada por antigüedad; eso no cambia.
-- **Pregunta 1 de docs/88.** Si el owner elige que el ingreso no cuente, cambia el predicado de la decisión 1 (solo gasto) y un workspace con ingreso y sin gasto termina `INSUFFICIENT_DATA`. El cambio queda acotado a `isPrincipalSeries` y a sus tests.
+- **Ingreso sin gasto (D535).** Un workspace con ingreso y sin gasto con datos completa la corrida solo con el ingreso; la vista muestra el aviso de datos insuficientes en cada serie de gasto.
 
 ## Plan de migración
 
@@ -97,8 +97,4 @@ Sin migraciones ni cambios de datos. Las corridas `FAILED` (`INVALID_OUTPUT`) ya
 
 ## Preguntas abiertas
 
-Las tres de [docs/88](../../../docs/88-forecast-insufficient-data-decision.md) § «Preguntas que siguen abiertas». Ninguna bloquea; el change aplica la recomendación de cada una:
-
-1. Ingreso total como serie principal: (A) sí (decisión 1). Afecta las tareas 2.2 y 3.1.
-2. Líquidas con datos y ninguna principal: (A) `INSUFFICIENT_DATA` sin llamar al servicio y sin guardar las líquidas enviables (decisiones 2 y 3). Afecta la tarea 3.1.
-3. Motivo en la vista sin pronóstico vigente: (A) sin cambios en este change.
+Ninguna. Las tres preguntas derivadas de [docs/88](../../../docs/88-forecast-insufficient-data-decision.md) las contestó el owner el 2026-12-02 con la recomendación (A): D535 (el ingreso total cuenta como serie principal; decisión 1), D536 (con solo series líquidas con datos, `INSUFFICIENT_DATA` sin llamar al servicio y sin guardarlas; decisiones 2 y 3) y D537 (la vista no explica los periodos que faltan en este change).

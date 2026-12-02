@@ -4,7 +4,7 @@
 
 ## Numeración
 
-Los ids siguen al último usado en `origin/main`: D533 ([docs/86](86-ui-lotes-y-seguimientos-decisions.md)). Este documento usa **D534**.
+Los ids siguen al último usado en `origin/main`: D533 ([docs/86](86-ui-lotes-y-seguimientos-decisions.md)). Este documento usa **D534–D537**.
 
 ## Pregunta
 
@@ -40,9 +40,9 @@ Si un workspace no tiene ninguna transacción en los dos últimos periodos termi
 - La regla de huecos se aplica también a las series líquidas, como ya exigen el requirement «Huecos en la historia» del change 64 («la historia de todas las series») y el del change 66 («la misma preparación de datos que las demás series»).
 - `INVALID_OUTPUT` queda solo para el caso real: se enviaron series principales y el servicio no devolvió ninguna válida.
 
-## Preguntas que siguen abiertas
+## Preguntas derivadas (contestadas el 2026-12-02)
 
-Ninguna bloquea el orden de implementación. El change aplica la recomendación de cada una. Si el owner elige otra opción antes de la tarea que la usa, se ajusta el change.
+El owner las contestó el 2026-12-02, las tres con la recomendación (A); las respuestas están en «Respuestas del owner» al final.
 
 1. **¿El ingreso total cuenta como serie principal?** La decisión habla de «series de gasto». Hoy, si el ingreso total tiene datos suficientes y ninguna serie de gasto los tiene (por ejemplo, un workspace que cargó solo sus sueldos de meses anteriores), la corrida se completa y publica solo el ingreso. Con la regla de huecos el caso no se da en el escenario del nightly, porque los huecos cortan el gasto y el ingreso por igual.
    - (A) El ingreso cuenta: la corrida se completa con el ingreso y cada serie de gasto muestra su aviso de datos insuficientes. Es lo que hace hoy y lo que dice el requirement del change 64.
@@ -56,3 +56,13 @@ Ninguna bloquea el orden de implementación. El change aplica la recomendación 
    - (A) Dejarlo así en este change.
    - (B) Agregar un aviso con los periodos que faltan (necesita leer las series de esa corrida en la consulta del pronóstico vigente: cambio aditivo de contrato).
    - **Recomendación: (A).** Cumple la decisión (aviso de datos insuficientes, sin error). (B) puede ir en un change Could aparte si el owner lo pide.
+
+## Respuestas del owner
+
+El owner contestó el 2026-12-02 las tres preguntas derivadas, las tres con la opción recomendada (A).
+
+| Id | Pregunta | Decisión | Efecto |
+|---|---|---|---|
+| D535 | 1: ¿el ingreso total cuenta como serie principal? | (A) Sí. Un workspace con ingreso con datos suficientes y sin ninguna serie de gasto con datos completa la corrida con el pronóstico del ingreso y el aviso de datos insuficientes en cada serie de gasto. | Change `fix-forecast-run-insufficient-data`, decisión 1 del design (`isPrincipalSeries` incluye `TOTAL_INCOME`); tareas 2.2 y 3.1 sin cambios. |
+| D536 | 2: series líquidas con datos y ninguna principal | (A) `INSUFFICIENT_DATA` sin llamar al servicio; las series líquidas con datos no se guardan en esa corrida. | Decisiones 2 y 3 del design; tarea 3.1 y TC-FORECAST-SERVICE-042 sin cambios. |
+| D537 | 3: explicar en la vista los periodos que faltan sin pronóstico vigente | (A) No en este change: la vista sigue mostrando «Todavía no hay un pronóstico» y «Última corrida: sin datos suficientes». Si el owner lo pide más adelante, va en un change Could aparte. | Fuera de alcance del change; tarea 6.1 sin cambios. |
