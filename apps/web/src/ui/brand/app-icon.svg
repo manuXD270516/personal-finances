@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <!--
-    PROVISIONAL: marcador neutro sin significado de marca. El diseño definitivo espera al owner (pregunta 1 de
-    docs/85; tareas 5.2 y 5.3 de add-pwa-install). Fondo a sangre (sirve para el ícono adaptable) y motivo dentro de la
-    zona segura (círculo central del 80 % del lado, radio 204,8). Blanco sobre #1d4ed8: contraste 6,7:1.
+    Ícono de PFOS: monograma «PF» sobre el primario (pregunta 1 de docs/85, opción A; diseño en
+    docs/87-pwa-icono-diseno.md). Grilla de 512 con módulo de 4; trazo de 44; letras dibujadas como contornos (no
+    depende de fuentes). Caja del monograma 128..384 × 144..368, centrada en (256, 256): su punto más lejano queda a
+    170 del centro, dentro de la zona segura del ícono adaptable (círculo de radio 204,8 = 80 % del lado). Fondo a
+    sangre y opaco (sirve para maskable y para apple-touch-icon). #ffffff (--pf-primary-fg) sobre #1d4ed8
+    (--pf-primary, tema claro): contraste 6,70:1.
   -->
   <rect width="512" height="512" fill="#1d4ed8"/>
-  <circle cx="256" cy="256" r="140" fill="none" stroke="#ffffff" stroke-width="40"/>
-  <circle cx="256" cy="256" r="52" fill="#ffffff"/>
+  <path fill="#ffffff" fill-rule="evenodd"
+        d="M128 144H182A74 74 0 0 1 182 292H172V368H128Z M172 188H182A30 30 0 0 1 182 248H172Z"/>
+  <path fill="#ffffff" d="M288 144H384V188H332V248H368V292H332V368H288Z"/>
 </svg>
