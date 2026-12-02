@@ -5,7 +5,6 @@ import type { CurrencyCatalog, UnitOfWork } from '../application/ports/index.js'
 import type {
   CounterpartyCategoryUsageQuery,
   FlowMoneyDto,
-  NominalFlowGroupBy,
   NominalFlowQuery,
   NominalFlowRowDto,
   NominalFlowTagMatch,
