@@ -5,7 +5,7 @@ spec: fx/market-rates
 related_specs: ["reporting/financial-reports"]
 requirement: "Resolución de tasas por lote con costo acotado"
 scenario: "Lote grande con muchas candidatas"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FX-004"]
 nfr: ["NFR-PERF-006"]
 invariants: []
