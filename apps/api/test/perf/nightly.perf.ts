@@ -821,7 +821,7 @@ describe('benchmarks nightly con el Large Seed (docs/02 §PERF)', () => {
     );
   });
 
-  it('[TC-REPORTING-REPORTS-053] NFR-PERF-006 (add-financial-reports-extended 4.3): los nueve reportes ampliados, con 5 metas y 2 préstamos creados por la prueba (bloqueantes, p95 ≤ 800 ms)', async () => {
+  it('[TC-REPORTING-REPORTS-053] [TC-REPORTING-REPORTS-056] NFR-PERF-006 (add-financial-reports-extended 4.3): los nueve reportes ampliados, con 5 metas y 2 préstamos creados por la prueba (bloqueantes, p95 ≤ 800 ms)', async () => {
     // El Large Seed no tiene metas ni préstamos: 5 metas con 24 reservas mensuales y 2 préstamos con 12 pagos cada uno.
     const bank = dataOf(await ok('GET', `${W}/accounts?limit=200`)).find(
       (a) => a['type'] === 'BANK' && a['currency'] === 'BOB' && a['status'] === 'ACTIVE',

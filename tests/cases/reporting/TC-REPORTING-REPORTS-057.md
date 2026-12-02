@@ -5,7 +5,7 @@ spec: reporting/financial-reports
 related_specs: []
 requirement: "Cálculo de las tendencias sin recorrer los hechos por cada celda"
 scenario: "Costo lineal en los gastos leídos"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-REPORTING-008"]
 nfr: ["NFR-PERF-006"]
 invariants: []
