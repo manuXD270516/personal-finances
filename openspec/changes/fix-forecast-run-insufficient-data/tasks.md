@@ -1,6 +1,6 @@
 # Tareas
 
-Decisión D534 ([docs/88](../../../docs/88-forecast-insufficient-data-decision.md)). Las preguntas 1 a 3 de docs/88 no bloquean: se implementa la recomendación (A) de cada una. Sin Docker en la sesión, `pnpm test:integration` lo valida CI (dilo en el informe).
+Decisión D534 ([docs/88](../../../docs/88-forecast-insufficient-data-decision.md)). Las preguntas derivadas de docs/88 están contestadas (D535–D537, 2026-12-02, todas con la recomendación (A)). Sin Docker en la sesión, `pnpm test:integration` lo valida CI (dilo en el informe).
 
 ## 1. SPEC y TEST CASES
 
@@ -41,5 +41,5 @@ Decisión D534 ([docs/88](../../../docs/88-forecast-insufficient-data-decision.m
 
 ## 8. DOCUMENTATION
 
-- [ ] 8.1 `docs/38-estado-y-pendientes.md` §1.5: fila del change a «Implementado» con el PR; si el owner contestó alguna pregunta de docs/88, registrar la respuesta como decisión en ese doc y ajustar el change antes de implementar la tarea afectada.
+- [ ] 8.1 `docs/38-estado-y-pendientes.md` §1.5: fila del change a «Implementado» con el PR.
 - [ ] 8.2 Archivar después de los changes 64, 65 y 66 (design, «Plan de migración»); si el archivo crea `openspec/specs/forecast/expense-forecasting`, reemplazar el `## Purpose` «TBD».
