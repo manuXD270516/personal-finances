@@ -81,3 +81,7 @@ ignoredOptionalDependencies:
 
 overrides:
   '@swc/core': 1.15.47
+  # CVE-2026-137199 (crítica, inyección de comandos en Windows): 7.0.6 llega como transitiva (execa,
+  # cross-env, eslint…) y Trivy la bloquea en dependency-scan y en las imágenes. Quitar cuando todos los
+  # padres resuelvan >= 7.1.0 por sí solos.
+  cross-spawn: ^7.1.0
