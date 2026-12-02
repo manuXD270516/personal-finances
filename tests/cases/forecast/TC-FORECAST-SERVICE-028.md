@@ -30,7 +30,7 @@ steps:
 expected_result:
   - "la corrida se completa en 300 segundos o menos"
 created: 2026-11-12
-updated: 2026-11-13
+updated: 2026-12-02
 ---
 
 # TC-FORECAST-SERVICE-028 — La corrida del conjunto Large con el servicio real termina en 300 s o menos
@@ -50,3 +50,4 @@ Entonces la corrida se completa en 300 segundos o menos
 ## Notas
 
 - Change `add-ml-forecasting-service` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- 2026-12-02: el worker del benchmark usa un `FixedClock` un día después del ancla del Large Seed (2026-09-30), igual que `anomalies.perf.ts`. Con el reloj del sistema, desde diciembre la historia del Large Seed tenía dos periodos vacíos seguidos al final y la corrida terminaba `FAILED` (nightly del 2026-12-02).
