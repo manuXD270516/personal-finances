@@ -5,7 +5,7 @@ spec: reporting/financial-reports
 related_specs: ["fx/market-rates"]
 requirement: "Cálculo de las tendencias sin recorrer los hechos por cada celda"
 scenario: "Misma respuesta que antes con gastos en varias monedas"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-REPORTING-008", "FR-REPORTING-009"]
 nfr: ["NFR-PERF-006"]
 invariants: []

@@ -5,7 +5,7 @@ spec: fx/market-rates
 related_specs: ["fx/market-rate-providers", "reporting/financial-reports"]
 requirement: "Resolución de tasas por lote con costo acotado"
 scenario: "Misma tasa que la consulta individual"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FX-004", "FR-FX-005", "FR-FX-006"]
 nfr: ["NFR-PERF-006"]
 invariants: ["INV-020", "INV-032"]

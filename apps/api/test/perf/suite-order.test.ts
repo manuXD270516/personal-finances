@@ -64,6 +64,14 @@ describe('orden determinista de las suites de perf (investigate-perf-under-load 
     expect(out).toEqual(['/x/nightly.perf.ts', '/x/imports.perf.ts', '/x/alfa.perf.ts', '/x/zeta.perf.ts']);
   });
 
+  it('[TC-REPORTING-REPORTS-056] la fila report-trends-24m del nightly mide las tendencias de 24 meses calendario con el umbral bloqueante de 800 ms', () => {
+    const dir = fileURLToPath(new URL('.', import.meta.url));
+    const suite = readFileSync(`${dir}nightly.perf.ts`, 'utf8');
+    expect(suite).toContain('[TC-REPORTING-REPORTS-056]');
+    expect(suite).toContain("'report-trends-24m'");
+    expect(suite).toContain('trends?from=2024-10-01&to=2026-09-30&grouping=CALENDAR_MONTH');
+  });
+
   it('[TC-FORECAST-SERVICE-028] forecast.perf.ts mide la corrida con el servicio real, con el umbral de 300 s de NFR-PERF-012 y dentro de la lista de suites', () => {
     const dir = fileURLToPath(new URL('.', import.meta.url));
     const suite = readFileSync(`${dir}forecast.perf.ts`, 'utf8');
