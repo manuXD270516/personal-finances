@@ -226,7 +226,8 @@ jobs:
   integration:
     runs-on: ubuntu-latest # Docker disponible en los runners Linux hospedados
     # La suite tarda ~22 min; con 25 el margen era de ~2,5 min y un archivo nuevo o un runner lento la cancelaba (2026-10-20, #154).
-    timeout-minutes: 40
+    # 2026-12-02: ya tarda 28–38 min y con runners lentos superaba 40 sin ningún test en rojo (#329); 60 da margen.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
