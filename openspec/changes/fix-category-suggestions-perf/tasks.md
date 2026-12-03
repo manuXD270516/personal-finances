@@ -13,3 +13,12 @@
 
 - [x] 3.1 Gates — 2026-12-02: `format:check`, `arch:check`, `traceability:check` (0 errores), `spec:validate`, `config:docs:check`, `turbo typecheck lint test build` (solo fallan 2 tests de `@pf/traceability` por EPERM con symlinks en Windows, ajenos) y `test:integration` dos veces seguidas en verde (105 archivos, 1 035 tests). Sin contratos tocados (`contract:breaking` no aplica).
 - [ ] 3.2 Nightlies programados tras la fusión (TC-CLASSIFICATION-AUTO-026): la fila de la consulta sin caché ≤ 400 ms y la del import ≤ 30 s en verde; no se pudo reproducir a escala 1 en local (el sembrado supera el `beforeAll` de 900 s de la suite). Si la consulta sin caché sigue sobre 400 ms en el workspace principal a escala 1, el siguiente paso es acortar `hydrate` para la evidencia (no carga etiquetas ni campos personalizados), que exige tocar el contrato compartido con las sugerencias de reglas — decisión del arquitecto.
+
+## 4. Corrección de la regresión de #332 (`fix/rule-suggestions-perf`, 2026-12-03)
+
+El nightly manual 47002039377 (Large Seed, EPYC) midió la fila «rule suggestions 5000 × 200» en 1 334 ms de mediana contra 217 ms antes de #332 (umbral 3 000 ms): la unión `LATERAL` arreglaba el workspace sin estadísticas pero empeoraba el caso normal unas 6 veces.
+
+- [x] 4.1 TC-CLASSIFICATION-AUTO-028 (`pg-rule-evidence-stale-stats.int.test.ts`): `EXPLAIN ANALYZE` en un workspace nuevo sin estadísticas (sin Nested Loop con la guarda) y en uno con estadísticas frescas (plan comparable al de por omisión) — 2026-12-03.
+- [x] 4.2 `listEvidence` vuelve a la unión plana con `NOT EXISTS` y se ejecuta con `withHashJoins`, que pasa a `infrastructure/with-hash-joins.ts` (se reexporta desde `pg-nominal-flows.ts`: los imports de #333 no cambian) — 2026-12-03. Medición local (5 000 + 5 000 gastos, mediana de 5): workspace nuevo plana sin guarda 4 809 ms, plana con guarda 15,4 ms, `LATERAL` 19,2 ms; analizado plana sin guarda 23,2 ms, con guarda 14,8 ms, `LATERAL` 13,7 ms. Con 5 000 filas los tres arreglos empatan; la diferencia de #332 solo aparece en el workspace principal del Large Seed, que no cabe en esta máquina.
+- [ ] 4.3 Nightly sobre la rama: la fila «rule suggestions 5000 × 200» vuelve a ~200 ms y las de category-suggestions y budget-risk no empeoran (resultado en la descripción del PR).
+

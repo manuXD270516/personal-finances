@@ -32,3 +32,19 @@ Los umbrales no se tocan. La mejora en los nightlies (workspace nuevo y CPU más
 ## Riesgos
 
 - Plan distinto en workspaces con estadísticas buenas: el principal del Large Seed no empeora (consulta del alta 64 ms p95 sin caché, antes 78 a 102 ms).
+
+## Corrección posterior: la `LATERAL` empeoraba el caso con estadísticas frescas (2026-12-03)
+
+El nightly manual 47002039377 (Large Seed, EPYC) midió en `rules.perf.ts` la fila «rule suggestions 5000 × 200» en 1 334 ms de mediana, contra 217 ms antes de #332. La `LATERAL` con `count(*) OVER ()` obliga a una subconsulta por transacción aun cuando el planificador tiene buenas estadísticas y habría elegido una unión plana con anti-join.
+
+Decisión: volver a la unión plana con `NOT EXISTS` y ejecutarla con `withHashJoins` (`SET LOCAL enable_nestloop = off`, igual que `summarizeNominalFlows` en `fix-budget-risk-perf`). La guarda descarta el `Nested Loop` con `Join Filter` cuadrático del workspace sin estadísticas y deja al planificador elegir hash o mezcla en el resto. El resultado es idéntico (mismo SQL; TC-CLASSIFICATION-AUTO-027 sin cambios). `withHashJoins` se movió a `infrastructure/with-hash-joins.ts` para compartirlo entre `pg-nominal-flows.ts` y `pg-rule-queries.ts`; `pg-nominal-flows.ts` lo reexporta.
+
+Medición local con `EXPLAIN ANALYZE` y 5 000 gastos (mediana de 5 ejecuciones):
+
+| Escenario | Plana sin guarda | Plana con guarda | `LATERAL` (#332) |
+|---|---|---|---|
+| Workspace nuevo sin estadísticas | 4 809 ms | 15,4 ms | 19,2 ms |
+| Workspace analizado | 23,2 ms | 14,8 ms | 13,7 ms |
+
+A esta escala los tres arreglos son equivalentes; la regresión de 1 334 ms solo se observa en el workspace principal del Large Seed (nightly). La verificación final es la fila del nightly sobre la rama (tarea 4.3).
+
