@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Indicadores agregados de precisión"
 scenario: "Cuatro periodos evaluados"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009","FR-FORECAST-007"]
 nfr: []
 invariants: ["INV-001","INV-002","INV-020"]
@@ -14,7 +14,7 @@ type: domain
 level: domain
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy","money"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "los indicadores informan error absoluto medio 192.00 BOB, cobertura del 80 % de 75.00 %, sesgo +63.00 BOB y 4 periodos"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-003 — Los indicadores informan MAE, cobertura, sesgo y periodos
@@ -48,3 +48,4 @@ Entonces los indicadores informan error absoluto medio 192.00 BOB, cobertura del
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D439 (docs/66: MAE en la moneda y cobertura del 80 % en la vista; MASE y sesgo en el detalle).

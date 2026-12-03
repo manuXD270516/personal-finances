@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Evaluación al terminar el periodo con reevaluación acotada"
 scenario: "Evaluación tras el periodo de gracia"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: integration
 level: application
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy","scheduler"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "el trabajo del 2026-12-05 no lo evalúa y el del 2026-12-06 lo evalúa"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-004 — Un periodo se evalúa recién pasada la gracia
@@ -48,3 +48,4 @@ Entonces el trabajo del 2026-12-05 no lo evalúa y el del 2026-12-06 lo evalúa
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D440 (docs/66: gracia de 5 días).

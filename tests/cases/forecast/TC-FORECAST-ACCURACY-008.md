@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Métricas de calidad del pronóstico"
 scenario: "Métricas sin identificadores"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: ["NFR-OBS-009"]
 invariants: []
@@ -14,7 +14,7 @@ type: platform
 level: application
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["observability"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "las métricas de error escalado y cobertura se publican por tipo de serie sin etiquetas de workspace, serie ni montos"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-008 — Las métricas de calidad se publican sin identificadores ni montos
@@ -48,3 +48,4 @@ Entonces las métricas de error escalado y cobertura se publican por tipo de ser
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D439 (docs/66); métricas agregadas sin identificadores (NFR-OBS-009).

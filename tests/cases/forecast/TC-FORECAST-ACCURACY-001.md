@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Precisión de los pronósticos frente al real"
 scenario: "Error del gasto total de noviembre"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: []
 invariants: ["INV-001","INV-002","INV-020"]
@@ -14,7 +14,7 @@ type: domain
 level: domain
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy","money"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "la evaluación de 2026-11 a 1 periodo hacia adelante registra error +162.40 BOB, error absoluto 162.40 BOB y real dentro del intervalo del 80 %"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-001 — La evaluación registra error, error absoluto e inclusión en el intervalo
@@ -48,3 +48,4 @@ Entonces la evaluación de 2026-11 a 1 periodo hacia adelante registra error +16
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D420 (corridas conservadas, docs/66) y D424 (el periodo en curso es el primero pronosticado: 1 periodo hacia adelante).

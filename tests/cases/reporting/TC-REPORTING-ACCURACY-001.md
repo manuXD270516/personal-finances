@@ -5,7 +5,7 @@ spec: reporting/financial-reports
 related_specs: []
 requirement: "Reporte de pronóstico vs real"
 scenario: "Pronóstico vs real del gasto total"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-REPORTING-008","FR-REPORTING-012","FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: api
 level: api
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["reports","accuracy"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "la fila de 2026-11 muestra real 4512.40 BOB, esperado 4350.00 BOB, el intervalo, error +162.40 BOB y dentro del intervalo"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-REPORTING-ACCURACY-001 — El reporte 16 muestra real, esperado, intervalo y error por periodo
@@ -48,3 +48,4 @@ Entonces la fila de 2026-11 muestra real 4512.40 BOB, esperado 4350.00 BOB, el i
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D439 (docs/66: el reporte muestra el error en la moneda).

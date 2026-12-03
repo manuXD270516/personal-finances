@@ -11,7 +11,7 @@ Un pronóstico solo es honesto si muestra cuánto se equivocó antes (docs/15 §
 - **Pérdida de precisión** (Could): indicador en `/pronosticos` cuando el error escalado a 1 periodo supera 1.2 tres periodos seguidos; sin notificación.
 - **Reporte 16 «Pronóstico vs real»** en `/reportes`: real y esperado con banda del 80 %, tabla de errores, indicadores, modelo y versión por periodo, CSV y detalle al reporte de gastos por categoría del periodo (Could); el catálogo pasa a 16 de 16 disponibles.
 - **Métricas** `pf.ml.forecast.mase` y `pf.ml.forecast.coverage80` por tipo de serie, sin identificadores.
-- **Fuera de alcance:** notificaciones o alertas por pérdida de precisión (pregunta 32 de docs/65), recalibración automática de intervalos (conformal), dashboards de drift, MLflow, comparación entre modelos en producción (A/B) y evaluación de periodos de más de 24 meses atrás.
+- **Fuera de alcance:** notificaciones o alertas por pérdida de precisión (pregunta 32 de docs/65, decidida en D441), recalibración automática de intervalos (conformal), dashboards de drift, MLflow, comparación entre modelos en producción (A/B) y evaluación de periodos de más de 24 meses atrás.
 
 ## Capabilities
 
@@ -21,11 +21,11 @@ Ninguna.
 
 ### Modified Capabilities
 - `forecast/expense-forecasting`: 5 ADDED (4 Should, 1 Could).
-- `reporting/financial-reports`: 1 MODIFIED («Reportes ampliados en el catálogo»: 16 de 16 disponibles) y 3 ADDED (2 Should, 1 Could).
+- `reporting/financial-reports`: 2 MODIFIED («Reportes ampliados en el catálogo» y «Catálogo de reportes con su disponibilidad»: 16 de 16 disponibles) y 3 ADDED (2 Should, 1 Could).
 
 ## Impact
 
-**Specs impactadas:** `forecast/expense-forecasting` (5 ADDED), `reporting/financial-reports` (1 MODIFIED, 3 ADDED). Lee sin modificar: `transactions/transaction-recording`, `commitments/recurrence-engine` (para el real con la misma regla).
+**Specs impactadas:** `forecast/expense-forecasting` (5 ADDED), `reporting/financial-reports` (2 MODIFIED, 3 ADDED). Lee sin modificar: `transactions/transaction-recording`, `commitments/recurrence-engine` (para el real con la misma regla).
 
 **Componentes/contextos impactados:** FORECAST: DS puros `ForecastEvaluator` (error, intervalos) y `AccuracyAggregator` (MAE, cobertura, sesgo, MASE, pérdida de precisión); `EvaluateEndedPeriods` dentro de `forecasting.schedule`; `ForecastAccuracyQuery` en los contratos. REPORTING: reporte 16 (`GET W/reports/forecast-vs-actual`) con CSV y drill-down, que lee `ForecastAccuracyQuery`; catálogo con el reporte disponible. `apps/web`: `/reportes/pronostico-vs-real` e indicador de pérdida de precisión en `/pronosticos`.
 
@@ -35,11 +35,11 @@ Ninguna.
 
 **Eventos impactados:** ninguno.
 
-**Migraciones requeridas:** una migración expand, no destructiva, posterior a la del change 66.
+**Migraciones requeridas:** una migración expand, no destructiva, con timestamp posterior a la última de `main` al implementar (hoy `20261127120200`).
 
-**Test cases:** AÑADIDOS — TC-FORECAST-ACCURACY-001..008 (8) y TC-REPORTING-ACCURACY-001..006 (6). MODIFICADOS — TC-REPORTING-REPORTS-048 (escenario «Catálogo completo de Phase 7», que el MODIFIED conserva con el contenido nuevo: 16 disponibles), se actualiza al implementar. DEPRECADOS — ninguno.
+**Test cases:** AÑADIDOS — TC-FORECAST-ACCURACY-001..010 (10) y TC-REPORTING-ACCURACY-001..007 (7), en `ready`. MODIFICADOS — TC-REPORTING-REPORTS-048 (escenario «Catálogo completo de Phase 7») y TC-REPORTING-REPORTS-001 (escenario «Catálogo al terminar este change»), que los MODIFIED conservan con el contenido nuevo (16 disponibles); se actualizan al implementar. DEPRECADOS — ninguno.
 
-**Impacto de regresión:** el catálogo cambia el estado del reporte 16 (TC-REPORTING-REPORTS-048 se actualiza a 16 disponibles; el escenario «Catálogo al terminar este change» del change 58 describe el estado de ese change y se ajusta si ya está archivado, ver design.md); el trabajo diario suma la evaluación de pocos periodos por workspace (lecturas por conjunto, medidas en el nightly del change 64).
+**Impacto de regresión:** el catálogo cambia el estado del reporte 16 (TC-REPORTING-REPORTS-048 y TC-REPORTING-REPORTS-001 se actualizan a 16 disponibles, ver decisión 7 de design.md); el trabajo diario suma la evaluación de pocos periodos por workspace (lecturas por conjunto, medidas en el nightly del change 64).
 
 **Riesgos introducidos:** RISK-015 (un buen historial puede generar confianza indebida: indicadores con la cantidad de periodos y la cobertura visible), métricas engañosas con pocos periodos (se informa `periods` y no se marca pérdida de precisión con menos de 3), RISK-017 (real y esperado en la misma moneda de la serie).
 

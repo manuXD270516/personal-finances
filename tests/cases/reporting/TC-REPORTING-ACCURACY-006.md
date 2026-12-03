@@ -5,7 +5,7 @@ spec: reporting/financial-reports
 related_specs: []
 requirement: "Reportes ampliados en el catálogo"
 scenario: "Catálogo sin la función de pronóstico"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-REPORTING-008","FR-REPORTING-001","FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: api
 level: api
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["catalog","degradation"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "el reporte explica que la función no está habilitada, sin cifras"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-REPORTING-ACCURACY-006 — Con la función deshabilitada el reporte 16 explica que no está habilitada
@@ -48,3 +48,4 @@ Entonces el reporte explica que la función no está habilitada, sin cifras
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: decisión 7 del design.

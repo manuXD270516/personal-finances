@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Precisión de los pronósticos frente al real"
 scenario: "Serie no publicada"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: domain
 level: domain
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "la evaluación de 2026-11 no tiene filas para \"Gimnasio\""
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-002 — Una serie no publicada no se evalúa
@@ -48,3 +48,4 @@ Entonces la evaluación de 2026-11 no tiene filas para "Gimnasio"
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D420 (docs/66); solo se evalúan series publicadas.
