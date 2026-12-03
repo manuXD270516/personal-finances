@@ -187,6 +187,38 @@ describe('Consulta de la sugerencia del alta manual', () => {
     expect(result).toEqual({ status: 'NONE', suggestion: null, ruleId: null });
   }, 180_000);
 
+  it('[TC-CLASSIFICATION-AUTO-027] solo cuenta como historial la transacción con un único split vigente, con la lectura de evidencia por unión lateral', async () => {
+    const e = await env('splits');
+    const rest = e.cat('Restaurantes');
+    const sup = e.cat('Supermercado');
+    // Tres gastos de un solo split en Restaurantes (cuentan) y cinco repartidos en dos splits en Supermercado (no cuentan).
+    for (let i = 0; i < 3; i += 1) await expense(e, `2026-10-0${i + 1}`, 'KFC CENTRO', rest);
+    for (let i = 0; i < 5; i += 1) {
+      ok(
+        await post(e.u, '/transactions', {
+          kind: 'EXPENSE',
+          transactionDate: `2026-10-1${i}`,
+          accountId: e.bank,
+          amount: money('30.00'),
+          description: 'KFC CENTRO',
+          splits: [
+            { amount: money('10.00'), categoryId: sup },
+            { amount: money('20.00'), categoryId: sup },
+          ],
+        }),
+        201,
+      );
+    }
+    const result = await query(e.u, { kind: 'EXPENSE', description: 'KFC CENTRO' });
+    expect(result['status']).toBe('SUGGESTED');
+    expect(result['suggestion']).toMatchObject({
+      categoryId: rest,
+      support: 3,
+      matches: 3,
+      confidence: '1.0000',
+    });
+  }, 180_000);
+
   it('[TC-CLASSIFICATION-AUTO-009] si una regla de alta manual clasificará el gasto responde RULE_APPLIES sin sugerencia', async () => {
     const e = await env('rule-applies');
     const home = e.cat('Servicios básicos');
