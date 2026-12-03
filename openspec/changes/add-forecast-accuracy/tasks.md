@@ -1,12 +1,12 @@
 # Tareas
 
-> Requiere los changes 64, 65 y 66 fusionados (y archivados antes para archivar este). Sin preguntas bloqueantes propias; las 30–32 de docs/65 se implementan con la recomendación si el owner no responde antes del grupo que las usa. Por la pregunta 2, conviene implementarlo cuando haya al menos 3 periodos con pronóstico real para validar la vista con datos. Gates: los del change 64, más `pnpm test:e2e` con `PF_E2E_PROJECT`.
+> Requiere los changes 64, 65 y 66 y el fix `fix-forecast-run-insufficient-data` fusionados (y archivados antes para archivar este). Sin preguntas abiertas: las 30–32 de docs/65 están decididas en docs/66 (D439–D441). Por la pregunta 2, conviene implementarlo cuando haya al menos 3 periodos con pronóstico real para validar la vista con datos. Gates: los del change 64, más `pnpm test:e2e` con `PF_E2E_PROJECT`.
 
 ## 1. SPEC y TEST CASES
 
-- [ ] 1.1 Revisar con el owner los deltas de `forecast/expense-forecasting` y `reporting/financial-reports` y las preguntas 30–32 de docs/65; registrar las decisiones y ajustar specs y TC; `openspec validate add-forecast-accuracy --strict`
-- [ ] 1.2 Resolver el escenario del catálogo del change 58 según la decisión 7 de design.md (MODIFIED aquí si ya está archivado)
-- [ ] 1.3 Revisar TC-FORECAST-ACCURACY-001..008 y TC-REPORTING-ACCURACY-001..006 contra los scenarios (cifras: 4512.40 − 4350.00 = 162.40; (162.40 + 210.00 + 95.60 + 300.00) / 4 = 192.00; (−162.40 + 210.00 − 95.60 + 300.00) / 4 = 63.00; 3 / 4 = 75.00 %; 4512.40 + 80.00 = 4592.40 y 4592.40 − 4350.00 = 242.40); pasar a `ready` y `requirement_status: confirmed` tras las decisiones
+- [x] 1.1 Revisar con el owner los deltas de `forecast/expense-forecasting` y `reporting/financial-reports` y las preguntas 30–32 de docs/65; registrar las decisiones y ajustar specs y TC; `openspec validate add-forecast-accuracy --strict` *(2026-12-03: D439–D441 citadas en design y TC; coherencia con D534–D536: corridas sin datos suficientes sin evaluaciones, periodo sin registros y reporte sin corridas completadas, con TC-FORECAST-ACCURACY-009, -010 y TC-REPORTING-ACCURACY-007; supuestos 1–3 en design)*
+- [x] 1.2 Resolver el escenario del catálogo del change 58 según la decisión 7 de design.md (MODIFIED aquí si ya está archivado) *(2026-12-03: MODIFIED completo de «Catálogo de reportes con su disponibilidad» contra la spec principal)*
+- [x] 1.3 Revisar TC-FORECAST-ACCURACY-001..008 y TC-REPORTING-ACCURACY-001..006 contra los scenarios (cifras: 4512.40 − 4350.00 = 162.40; (162.40 + 210.00 + 95.60 + 300.00) / 4 = 192.00; (−162.40 + 210.00 − 95.60 + 300.00) / 4 = 63.00; 3 / 4 = 75.00 %; 4512.40 + 80.00 = 4592.40 y 4592.40 − 4350.00 = 242.40); pasar a `ready` y `requirement_status: confirmed` tras las decisiones *(2026-12-03: cifras verificadas, sin cambios; gracia: 2026-11-30 + 5 + 1 = 2026-12-06 y 2026-12-31 + 5 + 1 = 2027-01-06)*
 
 ## 2. DOMAIN (TDD)
 
@@ -15,13 +15,13 @@
 
 ## 3. APPLICATION
 
-- [ ] 3.1 `EvaluateEndedPeriods` dentro de `forecasting.schedule` (gracia, reevaluación de los 3 últimos si cambió el real, retención de 24 meses): TC-FORECAST-ACCURACY-004..006 *(pregunta 31)*
-- [ ] 3.2 `ForecastAccuracyQuery` y `GetForecastAccuracy`; `ForecastSeries.accuracy`: TC-FORECAST-ACCURACY-003, -007 *(preguntas 30 y 32)*
-- [ ] 3.3 REPORTING: reporte 16 (filas, indicadores, `NO_EVALUATIONS` con el primer periodo, `DISABLED`), CSV auditado y drill-down; catálogo 16 de 16: TC-REPORTING-ACCURACY-001..006
+- [ ] 3.1 `EvaluateEndedPeriods` dentro de `forecasting.schedule`, solo con `FORECASTING_ENABLED` (gracia, reevaluación de los 3 últimos periodos terminados si cambió el real, periodo sin registros omitido, corridas conservadas as-built y la más tardía ante dos para el mismo punto, retención de 24 meses): TC-FORECAST-ACCURACY-004..006, -009, -010 *(D440)*
+- [ ] 3.2 `ForecastAccuracyQuery` y `GetForecastAccuracy`; `ForecastSeries.accuracy`: TC-FORECAST-ACCURACY-003, -007 *(D439 y D441)*
+- [ ] 3.3 REPORTING: reporte 16 (filas, indicadores, `NO_EVALUATIONS` con el primer periodo o sin corridas completadas, `DISABLED`), CSV auditado y drill-down; catálogo 16 de 16 y actualización de TC-REPORTING-REPORTS-001 y -048 (16 disponibles): TC-REPORTING-ACCURACY-001..007
 
 ## 4. INFRASTRUCTURE
 
-- [ ] 4.1 Migración expand `forecasting_evaluation` (RLS forzada fail-closed, grants, registro, matriz TC-SECURITY-RLS-007); timestamp posterior a la del change 66
+- [ ] 4.1 Migración expand `forecasting_evaluation` (RLS forzada fail-closed, grants, registro, matriz TC-SECURITY-RLS-007); timestamp posterior a la última migración de `main` (hoy `20261127120200`)
 - [ ] 4.2 Test de integración del trabajo diario con dos workspaces (aislamiento, reevaluación tras un import tardío, sin consultas en paralelo sobre el mismo cliente): TC-FORECAST-ACCURACY-004, -005
 - [ ] 4.3 Métricas `pf.ml.forecast.mase` y `pf.ml.forecast.coverage80`; variables nuevas en `docs/config-reference.md` (`pnpm config:docs:check`): TC-FORECAST-ACCURACY-008
 

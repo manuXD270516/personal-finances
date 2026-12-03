@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Evaluación al terminar el periodo con reevaluación acotada"
 scenario: "Importación tardía dentro de la ventana"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: integration
 level: database-integration
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "el trabajo del 2026-12-21 reevalúa 2026-11 con real 4592.40 BOB y error +242.40 BOB"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-005 — Un import tardío reevalúa el periodo dentro de la ventana
@@ -48,3 +48,4 @@ Entonces el trabajo del 2026-12-21 reevalúa 2026-11 con real 4592.40 BOB y erro
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D440 (docs/66: reevaluación de los 3 últimos periodos si el real cambia).

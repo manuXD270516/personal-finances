@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Indicador de pérdida de precisión"
 scenario: "Tres periodos con error escalado alto"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: domain
 level: domain
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy","drift"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "la vista indica que el pronóstico de \"Supermercado\" perdió precisión y no se crea ninguna notificación"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-007 — Tres periodos con error escalado alto marcan pérdida de precisión sin notificar
@@ -48,3 +48,4 @@ Entonces la vista indica que el pronóstico de "Supermercado" perdió precisión
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D441 (docs/66: indicador en la vista con MASE > 1.2 tres periodos seguidos, sin notificación).

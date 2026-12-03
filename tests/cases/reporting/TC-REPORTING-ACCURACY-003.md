@@ -5,7 +5,7 @@ spec: reporting/financial-reports
 related_specs: []
 requirement: "Detalle de un periodo del pronóstico vs real"
 scenario: "Detalle de noviembre"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-REPORTING-010","FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: e2e
 level: e2e
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["reports","drill-down"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "se abre el reporte de gastos por categoría del periodo 2026-11"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-REPORTING-ACCURACY-003 — El detalle de un periodo abre el reporte de gastos por categoría
@@ -48,3 +48,4 @@ Entonces se abre el reporte de gastos por categoría del periodo 2026-11
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: drill-down Could (FR-REPORTING-010).

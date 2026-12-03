@@ -5,7 +5,7 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Evaluación al terminar el periodo con reevaluación acotada"
 scenario: "Periodo fuera de la ventana"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: domain
 level: application
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["accuracy"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "la evaluación de 2026-11 no cambia"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-FORECAST-ACCURACY-006 — Un periodo fuera de la ventana no se reevalúa
@@ -48,3 +48,4 @@ Entonces la evaluación de 2026-11 no cambia
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D440 (docs/66: fuera de los 3 últimos periodos la evaluación queda fija).

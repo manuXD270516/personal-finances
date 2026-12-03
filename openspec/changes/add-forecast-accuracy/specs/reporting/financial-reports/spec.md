@@ -12,6 +12,19 @@ Trace: FR-REPORTING-008, FR-REPORTING-001, FR-FORECAST-009 · Priority: Should
 - **CUANDO** la función de pronóstico está deshabilitada y un miembro abre "Pronóstico vs real" desde el catálogo
 - **ENTONCES** el reporte explica que la función no está habilitada, sin cifras
 
+### Requirement: Catálogo de reportes con su disponibilidad
+El sistema DEBE (MUST) exponer el catálogo de los 16 reportes de Reporting con su número, nombre, propósito y estado: disponible, parcial (otra vista existente cubre parte del reporte y se enlaza) o planificado (con la fase o el change en que llega). Un reporte planificado NO DEBE (MUST NOT) mostrar cifras, gráficos ni ceros de relleno.
+Trace: FR-REPORTING-008, FR-REPORTING-001 · Priority: Must
+
+#### Scenario: Catálogo al terminar este change
+- **CUANDO** un miembro consulta el catálogo de reportes
+- **ENTONCES** recibe 16 reportes, con "Ingresos vs gastos", "Presupuesto vs real", "Gastos por categoría", "Flujo de caja", "Patrimonio neto" e "Historial de saldo de cuenta" disponibles
+- **Y** "Pronóstico vs real" figura como disponible, con su ruta y su vista, y ningún reporte figura como planificado
+
+#### Scenario: Reporte cubierto en parte por una vista existente
+- **CUANDO** el reporte "Conversiones de moneda y cripto" aún no está completo y existe la vista de costo de conversiones
+- **ENTONCES** el catálogo lo informa como parcial con el enlace a esa vista
+
 ## ADDED Requirements
 
 ### Requirement: Reporte de pronóstico vs real
@@ -35,9 +48,13 @@ Trace: FR-REPORTING-010, FR-FORECAST-009 · Priority: Could
 - **ENTONCES** se abre el reporte de gastos por categoría del periodo 2026-11
 
 ### Requirement: Pronóstico vs real sin periodos evaluados
-Sin periodos evaluados para la serie elegida, el reporte DEBE (MUST) explicarlo e indicar el primer periodo que se evaluará y desde qué fecha, sin cifras ni ceros de relleno.
+Sin periodos evaluados para la serie elegida, el reporte DEBE (MUST) explicarlo e indicar el primer periodo que se evaluará y desde qué fecha, sin cifras ni ceros de relleno. Sin ninguna corrida completada en el workspace (por ejemplo, si todas terminaron sin datos suficientes), DEBE (MUST) indicar que todavía no hay un pronóstico que evaluar, sin primer periodo ni cifras.
 Trace: FR-FORECAST-009, FR-REPORTING-008 · Priority: Should
 
 #### Scenario: Primera corrida reciente
 - **CUANDO** la primera corrida completada es del 2026-12-01, el periodo 2026-12 termina el 2026-12-31 y la gracia es de 5 días
 - **ENTONCES** el reporte indica que el primer periodo evaluado será 2026-12 a partir del 2027-01-06
+
+#### Scenario: Sin ninguna corrida completada
+- **CUANDO** las dos corridas del workspace, del 2026-11-01 y del 2026-12-01, terminaron sin datos suficientes
+- **ENTONCES** el reporte indica que todavía no hay un pronóstico que evaluar, sin primer periodo ni cifras

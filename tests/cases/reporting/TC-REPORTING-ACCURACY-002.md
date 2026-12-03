@@ -5,7 +5,7 @@ spec: reporting/financial-reports
 related_specs: []
 requirement: "Reporte de pronóstico vs real"
 scenario: "Exportación del reporte"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-REPORTING-008","FR-REPORTING-012","FR-FORECAST-009"]
 nfr: []
 invariants: []
@@ -14,7 +14,7 @@ type: api
 level: api
 automation_status: not_automated
 automated_tests: []
-status: draft
+status: ready
 regression_suite: false
 phase: 8
 tags: ["reports","csv"]
@@ -28,7 +28,7 @@ steps:
 expected_result:
   - "el archivo tiene una fila por periodo con real, esperado, límites del 80 %, error y si quedó dentro, con montos con punto decimal"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # TC-REPORTING-ACCURACY-002 — El reporte 16 se exporta en CSV con una fila por periodo
@@ -48,3 +48,4 @@ Entonces el archivo tiene una fila por periodo con real, esperado, límites del 
 ## Notas
 
 - Change `add-forecast-accuracy` (Phase 8). Datos ficticios; fechas fijas con `FixedClock` en America/La_Paz; montos como strings decimales; ningún dato real del owner.
+- Decisiones: D366 (CSV con punto decimal) y D365 (exportación auditada).
