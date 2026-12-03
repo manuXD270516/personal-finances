@@ -5,7 +5,6 @@ import type { CurrencyCatalog, UnitOfWork } from '../application/ports/index.js'
 import type {
   CounterpartyCategoryUsageQuery,
   FlowMoneyDto,
-  NominalFlowGroupBy,
   NominalFlowQuery,
   NominalFlowRowDto,
   NominalFlowTagMatch,
@@ -105,6 +104,76 @@ function scaleResolver(currencies: CurrencyCatalog) {
   };
 }
 
+/** Entrada de `summarizeNominalFlows` (los filtros y el `groupBy` son opcionales y aditivos). */
+type SummarizeNominalFlowsInput = Parameters<NominalFlowQuery['summarizeNominalFlows']>[0];
+
+/**
+ * Ejecuta `run` con la unión por bucles anidados desactivada para esa sentencia (`SET LOCAL enable_nestloop`; fix-budget-risk-perf).
+ * Con estadísticas desactualizadas (un workspace creado después del último ANALYZE de `txn.transaction` y de
+ * `txn.transaction_split` no figura en ellas) el planificador estima 1 fila por lado y elige un `Nested Loop` que, por cada
+ * porción, recorre el rango de fechas de las transacciones y descarta con `Join Filter` las que no son la suya: porciones ×
+ * transacciones del rango comparaciones (4,5 millones para 3 000 gastos, ~0,8 s en un equipo rápido y ~1,8 s en un runner del
+ * nightly). Esta consulta agrega un rango de fechas completo, así que su unión es siempre por hash o por mezcla y nunca por
+ * bucle: el resultado es el mismo con cualquier plan. La configuración vuelve al valor por omisión al terminar la sentencia
+ * para no afectar a las demás de la unidad de trabajo; si `run` falla, la transacción ya está abortada y se propaga el error.
+ */
+export async function withHashJoins<T>(run: () => Promise<T>): Promise<T> {
+  const db = unitOfWorkKysely();
+  await sql`SET LOCAL enable_nestloop = off`.execute(db);
+  const result = await run();
+  await sql`SET LOCAL enable_nestloop = DEFAULT`.execute(db);
+  return result;
+}
+
+/** La sentencia de `summarizeNominalFlows` (expuesta para verificar su plan en las pruebas de integración). */
+export function nominalFlowsStatement(input: SummarizeNominalFlowsInput) {
+  const from = LocalDate.parse(input.dateFrom).toString();
+  const to = LocalDate.parse(input.dateTo).toString();
+  const withTags = input.withTags === true;
+  const groupBy = input.groupBy ?? [];
+  const byAccount = groupBy.includes('ACCOUNT');
+  const byCounterparty = groupBy.includes('COUNTERPARTY');
+  const byOrigin = groupBy.includes('ORIGIN');
+  // Con `withTags` la porción se agrupa también por su conjunto de tags (subconsulta lateral, ids ordenados).
+  const tagJoin = withTags
+    ? sql`LEFT JOIN LATERAL (
+              SELECT array_agg(st.tag_id::text ORDER BY st.tag_id) AS ids
+                FROM txn.split_tag st
+               WHERE st.workspace_id = s.workspace_id AND st.split_id = s.id
+            ) tg ON true`
+    : sql``;
+  const tagColumn = withTags ? sql`COALESCE(tg.ids, ARRAY[]::text[])` : sql`NULL::text[]`;
+  const feeJoin = needsAccount(input, groupBy) ? FEE_JOIN : sql``;
+  // Columnas 1..5 fijas; la cuenta y la contraparte (si se piden) son las posiciones 6 y 7 en ese orden.
+  const extraSelect = [
+    ...(byAccount ? [sql`${ACCOUNT_EXPR}::text AS account_id`] : []),
+    ...(byCounterparty ? [sql`${COUNTERPARTY_EXPR}::text AS counterparty_id`] : []),
+    ...(byOrigin ? [sql`t.kind AS tx_kind`, sql`t.debt_role AS debt_role`] : []),
+  ];
+  const extraSelectSql = extraSelect.length > 0 ? sql`, ${sql.join(extraSelect)}` : sql``;
+  const groupPositions = ['1', '2', '3', '4', '5', ...extraSelect.map((_, i) => String(6 + i))].join(', ');
+  const orderExtra = extraSelect.map((_, i) => `, ${6 + i}`).join('');
+  const statement = sql<FlowRow>`
+        SELECT t.transaction_date::text AS business_date,
+               CASE WHEN t.kind = 'INCOME' THEN 'INCOME' ELSE 'EXPENSE' END AS nature,
+               s.category_id, s.currency, ${tagColumn} AS tag_ids
+               ${extraSelectSql},
+               (SUM(CASE WHEN t.kind = 'REFUND' THEN -s.amount ELSE s.amount END))::text AS amount
+          FROM txn.transaction t
+          JOIN txn.transaction_split s
+            ON s.workspace_id = t.workspace_id AND s.transaction_id = t.id AND s.superseded_in_revision IS NULL
+          ${tagJoin}
+          ${feeJoin}
+         WHERE t.workspace_id = ${input.workspaceId}
+           AND t.status IN ('POSTED', 'CLEARED', 'RECONCILED')
+           AND t.kind IN ${FLOW_KINDS}
+           AND t.transaction_date BETWEEN ${from}::date AND ${to}::date
+           ${filterSql(input)}
+         GROUP BY ${sql.raw(groupPositions)}
+         ORDER BY 1, 2, 4, 3, 5${sql.raw(orderExtra)}`;
+  return { statement, withTags, byAccount, byCounterparty, byOrigin };
+}
+
 /**
  * `SummarizeNominalFlows` sobre PostgreSQL (openspec add-basic-dashboard, design.md decisión 1): Σ de las porciones
  * VIGENTES (`superseded_in_revision IS NULL`) de transacciones con asiento activo (`POSTED | CLEARED | RECONCILED`,
@@ -125,64 +194,10 @@ export class PgNominalFlowQuery implements NominalFlowQuery {
     private readonly currencies: CurrencyCatalog,
   ) {}
 
-  summarizeNominalFlows(input: {
-    readonly workspaceId: string;
-    readonly dateFrom: string;
-    readonly dateTo: string;
-    readonly categoryIds?: readonly string[];
-    readonly withTags?: boolean;
-    readonly accountIds?: readonly string[];
-    readonly counterpartyIds?: readonly string[];
-    readonly tagIds?: readonly string[];
-    readonly tagMatch?: NominalFlowTagMatch;
-    readonly currencies?: readonly string[];
-    readonly groupBy?: readonly NominalFlowGroupBy[];
-  }): Promise<readonly NominalFlowRowDto[]> {
-    const from = LocalDate.parse(input.dateFrom).toString();
-    const to = LocalDate.parse(input.dateTo).toString();
-    const withTags = input.withTags === true;
-    const groupBy = input.groupBy ?? [];
-    const byAccount = groupBy.includes('ACCOUNT');
-    const byCounterparty = groupBy.includes('COUNTERPARTY');
-    const byOrigin = groupBy.includes('ORIGIN');
-    // Con `withTags` la porción se agrupa también por su conjunto de tags (subconsulta lateral, ids ordenados).
-    const tagJoin = withTags
-      ? sql`LEFT JOIN LATERAL (
-              SELECT array_agg(st.tag_id::text ORDER BY st.tag_id) AS ids
-                FROM txn.split_tag st
-               WHERE st.workspace_id = s.workspace_id AND st.split_id = s.id
-            ) tg ON true`
-      : sql``;
-    const tagColumn = withTags ? sql`COALESCE(tg.ids, ARRAY[]::text[])` : sql`NULL::text[]`;
-    const feeJoin = needsAccount(input, groupBy) ? FEE_JOIN : sql``;
-    // Columnas 1..5 fijas; la cuenta y la contraparte (si se piden) son las posiciones 6 y 7 en ese orden.
-    const extraSelect = [
-      ...(byAccount ? [sql`${ACCOUNT_EXPR}::text AS account_id`] : []),
-      ...(byCounterparty ? [sql`${COUNTERPARTY_EXPR}::text AS counterparty_id`] : []),
-      ...(byOrigin ? [sql`t.kind AS tx_kind`, sql`t.debt_role AS debt_role`] : []),
-    ];
-    const extraSelectSql = extraSelect.length > 0 ? sql`, ${sql.join(extraSelect)}` : sql``;
-    const groupPositions = ['1', '2', '3', '4', '5', ...extraSelect.map((_, i) => String(6 + i))].join(', ');
-    const orderExtra = extraSelect.map((_, i) => `, ${6 + i}`).join('');
+  summarizeNominalFlows(input: SummarizeNominalFlowsInput): Promise<readonly NominalFlowRowDto[]> {
+    const { statement, withTags, byAccount, byCounterparty, byOrigin } = nominalFlowsStatement(input);
     return this.uow.run(input.workspaceId, async () => {
-      const { rows } = await sql<FlowRow>`
-        SELECT t.transaction_date::text AS business_date,
-               CASE WHEN t.kind = 'INCOME' THEN 'INCOME' ELSE 'EXPENSE' END AS nature,
-               s.category_id, s.currency, ${tagColumn} AS tag_ids
-               ${extraSelectSql},
-               (SUM(CASE WHEN t.kind = 'REFUND' THEN -s.amount ELSE s.amount END))::text AS amount
-          FROM txn.transaction t
-          JOIN txn.transaction_split s
-            ON s.workspace_id = t.workspace_id AND s.transaction_id = t.id AND s.superseded_in_revision IS NULL
-          ${tagJoin}
-          ${feeJoin}
-         WHERE t.workspace_id = ${input.workspaceId}
-           AND t.status IN ('POSTED', 'CLEARED', 'RECONCILED')
-           AND t.kind IN ${FLOW_KINDS}
-           AND t.transaction_date BETWEEN ${from}::date AND ${to}::date
-           ${filterSql(input)}
-         GROUP BY ${sql.raw(groupPositions)}
-         ORDER BY 1, 2, 4, 3, 5${sql.raw(orderExtra)}`.execute(unitOfWorkKysely());
+      const { rows } = await withHashJoins(() => statement.execute(unitOfWorkKysely()));
       // Escalas de las monedas distintas resueltas antes del bucle (una por moneda, sin `await` por fila).
       const scaleOf = scaleResolver(this.currencies);
       const scales = new Map<string, number>();
