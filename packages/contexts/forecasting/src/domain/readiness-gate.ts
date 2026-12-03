@@ -11,6 +11,13 @@ export const SERIES_SCOPES = [
   'LIQUID_VARIABLE_OUTFLOW',
 ] as const;
 export type SeriesScope = (typeof SERIES_SCOPES)[number];
+
+/**
+ * Series principales: las que decide `ReadinessGate.evaluate` (gasto total, ingreso total, grupos, categorías y «Otras
+ * categorías»). Solo ellas deciden el resultado de la corrida (fix-forecast-run-insufficient-data, D534/D535);
+ * `LIQUID_VARIABLE_OUTFLOW` queda fuera.
+ */
+export const isPrincipalSeries = (scope: SeriesScope): boolean => scope !== 'LIQUID_VARIABLE_OUTFLOW';
 export type Readiness = 'MODEL' | 'SIMPLE' | 'INSUFFICIENT';
 export type ReadinessReasonCode =
   'TOO_FEW_PERIODS' | 'LOW_CATEGORIZATION' | 'GAP_TRUNCATED' | 'INVALID_OUTPUT';
@@ -311,6 +318,8 @@ export const ReadinessGate = {
     readonly scale: number;
     readonly values: readonly SeriesPoint[];
     readonly thresholds: ReadinessThresholds;
+    /** `true` si la regla de huecos recortó el inicio de la historia (agrega `GAP_TRUNCATED`, como `evaluate`). */
+    readonly truncated?: boolean;
   }): EvaluatedSeries {
     const { thresholds } = input;
     const points = trimFromFirstData(input.values);
@@ -331,6 +340,8 @@ export const ReadinessGate = {
             },
           ]
         : [];
+    if (input.truncated)
+      reasons.push({ code: 'GAP_TRUNCATED', missingForSimple: null, missingForModel: null });
     return {
       scope: 'LIQUID_VARIABLE_OUTFLOW',
       scopeRef: null,

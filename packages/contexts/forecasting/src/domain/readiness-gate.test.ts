@@ -1,7 +1,14 @@
 import { dec } from '@pf/shared-kernel';
 import { describe, expect, it } from 'vitest';
 import type { PeriodAggregate } from './period-series-builder.js';
-import { DEFAULT_THRESHOLDS, ReadinessGate, type CategoryInfo } from './readiness-gate.js';
+import {
+  DEFAULT_THRESHOLDS,
+  ReadinessGate,
+  SERIES_SCOPES,
+  isPrincipalSeries,
+  type CategoryInfo,
+  type SeriesPoint,
+} from './readiness-gate.js';
 
 const labelAt = (i: number): string => {
   const index = 2025 * 12 + 10 + i; // desde 2025-11
@@ -146,5 +153,52 @@ describe('ReadinessGate', () => {
     expect(byScope(series, 'TOTAL_EXPENSE')?.horizon).toBe(12);
     expect(byScope(series, 'CATEGORY', 'rest')?.horizon).toBe(6);
     expect(byScope(evaluate(withData(24)), 'CATEGORY', 'rest')?.horizon).toBe(12);
+  });
+});
+
+describe('ReadinessGate: series principales y series líquidas', () => {
+  const liquidValues = (n: number): SeriesPoint[] =>
+    Array.from({ length: n }, (_, i) => ({ period: labelAt(i), value: dec('100.00'), txCount: 3 }));
+  const liquid = (n: number, truncated?: boolean) =>
+    ReadinessGate.evaluateLiquid({
+      currency: 'BOB',
+      scale: 2,
+      values: liquidValues(n),
+      thresholds: DEFAULT_THRESHOLDS,
+      ...(truncated === undefined ? {} : { truncated }),
+    });
+
+  it('[TC-FORECAST-SERVICE-044] [TC-FORECAST-SERVICE-045] con huecos recortados la serie líquida agrega GAP_TRUNCATED', () => {
+    const s = liquid(4, true);
+    expect(s.readiness).toBe('SIMPLE');
+    expect(s.readinessReasons).toEqual([
+      { code: 'TOO_FEW_PERIODS', missingForSimple: 0, missingForModel: 2 },
+      { code: 'GAP_TRUNCATED', missingForSimple: null, missingForModel: null },
+    ]);
+  });
+
+  it('[TC-FORECAST-SERVICE-045] la serie líquida sin historia queda INSUFFICIENT: faltan 3 y 6 periodos y GAP_TRUNCATED', () => {
+    const s = liquid(0, true);
+    expect(s.readiness).toBe('INSUFFICIENT');
+    expect(s.points).toEqual([]);
+    expect(s.readinessReasons).toEqual([
+      { code: 'TOO_FEW_PERIODS', missingForSimple: 3, missingForModel: 6 },
+      { code: 'GAP_TRUNCATED', missingForSimple: null, missingForModel: null },
+    ]);
+  });
+
+  it('[TC-FORECAST-SERVICE-044] sin recorte el resultado de la serie líquida no cambia', () => {
+    expect(liquid(4, false)).toEqual(liquid(4));
+    expect(liquid(4).readinessReasons).toEqual([
+      { code: 'TOO_FEW_PERIODS', missingForSimple: 0, missingForModel: 2 },
+    ]);
+    expect(liquid(6).readinessReasons).toEqual([]);
+  });
+
+  it('[TC-FORECAST-SERVICE-041] [TC-FORECAST-SERVICE-042] solo la serie líquida queda fuera de las principales', () => {
+    for (const scope of SERIES_SCOPES) {
+      expect(isPrincipalSeries(scope)).toBe(scope !== 'LIQUID_VARIABLE_OUTFLOW');
+    }
+    expect(isPrincipalSeries('TOTAL_INCOME')).toBe(true);
   });
 });

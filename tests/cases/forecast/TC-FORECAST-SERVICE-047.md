@@ -5,16 +5,17 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Corrida sin datos suficientes informada sin error"
 scenario: "Vista sin pronóstico anterior"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-005","FR-FORECAST-006"]
 nfr: []
 invariants: []
 priority: medium
 type: unit
 level: unit
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/forecasts/forecasts.test.tsx
+status: automated
 regression_suite: false
 phase: 8
 tags: ["ui"]

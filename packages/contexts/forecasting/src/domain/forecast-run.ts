@@ -298,7 +298,12 @@ export class ForecastRun {
     this.move(
       'NO_DATA',
       'INSUFFICIENT_DATA',
-      { completedAt: input.at, asOfPeriod: input.asOfPeriod, seriesInsufficient: input.seriesInsufficient },
+      {
+        completedAt: input.at,
+        asOfPeriod: input.asOfPeriod,
+        seriesInsufficient: input.seriesInsufficient,
+        failureReason: null,
+      },
       input.at,
     );
   }

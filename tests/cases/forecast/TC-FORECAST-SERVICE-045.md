@@ -5,16 +5,18 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Huecos en el gasto variable líquido"
 scenario: "Dos periodos sin registros al final"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-005","FR-FORECAST-008"]
 nfr: []
 invariants: []
 priority: high
 type: domain
 level: domain
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - packages/contexts/forecasting/src/application/insufficient-data.test.ts
+  - packages/contexts/forecasting/src/domain/readiness-gate.test.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["readiness","liquid"]

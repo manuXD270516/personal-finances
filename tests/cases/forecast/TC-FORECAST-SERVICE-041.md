@@ -5,16 +5,20 @@ spec: forecast/expense-forecasting
 related_specs: []
 requirement: "Resultado de la corrida decidido por las series principales"
 scenario: "Sin registros en los dos últimos periodos terminados"
-requirement_status: provisional
+requirement_status: confirmed
 fr: ["FR-FORECAST-002","FR-FORECAST-005"]
 nfr: []
 invariants: []
 priority: critical
 type: integration
 level: api
-automation_status: not_automated
-automated_tests: []
-status: draft
+automation_status: automated
+automated_tests:
+  - packages/contexts/forecasting/src/application/insufficient-data.test.ts
+  - packages/contexts/forecasting/src/domain/forecast-run.test.ts
+  - packages/contexts/forecasting/src/domain/readiness-gate.test.ts
+  - apps/api/test/api/forecasting.api.test.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["run","readiness"]

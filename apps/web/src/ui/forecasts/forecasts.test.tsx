@@ -380,6 +380,41 @@ describe('estado del servicio de pronósticos (add-ml-forecasting-service, tarea
     expect(html).toContain('data-testid="forecast-series-card"');
   });
 
+  it('[TC-FORECAST-SERVICE-047] sin pronóstico vigente y con el último intento sin datos suficientes, muestra el aviso y ningún motivo de falla', () => {
+    const html = view(
+      { canRun: true },
+      latest({
+        status: 'NONE',
+        series: [],
+        run: null,
+        generatedAt: null,
+        lastAttempt: { status: 'INSUFFICIENT_DATA', at: '2026-12-01T14:00:00Z', failureReason: null },
+      }),
+    );
+    const text = strip(html);
+    expect(html).toContain('data-testid="forecast-none"');
+    expect(html).toContain('data-testid="forecast-service-last"');
+    expect(html).toContain('data-run-status="INSUFFICIENT_DATA"');
+    expect(text).toContain('Todavía no hay un pronóstico.');
+    expect(text).toContain('Última corrida: sin datos suficientes');
+    expect(html).not.toContain('forecast-service-reason');
+    expect(text).not.toContain('respuesta inválida');
+  });
+
+  it('[TC-FORECAST-SERVICE-048] con un pronóstico vigente, el último intento sin datos suficientes no lo marca desactualizado ni muestra motivo', () => {
+    const html = view(
+      {},
+      latest({
+        stale: false,
+        lastAttempt: { status: 'INSUFFICIENT_DATA', at: '2026-12-01T14:00:00Z', failureReason: null },
+      }),
+    );
+    expect(strip(html)).toContain('Última corrida: sin datos suficientes');
+    expect(html).not.toContain('forecast-stale');
+    expect(html).not.toContain('forecast-service-reason');
+    expect(html).toContain('data-testid="forecast-series-card"');
+  });
+
   it('[TC-FORECAST-SERVICE-002] una corrida completada no muestra motivo de falla', () => {
     const html = view(
       {},
