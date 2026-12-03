@@ -12,9 +12,10 @@ invariants: []
 priority: medium
 type: domain
 level: application
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - packages/contexts/forecasting/src/application/forecast-accuracy.test.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["accuracy","insufficient-data"]

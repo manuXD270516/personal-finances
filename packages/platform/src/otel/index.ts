@@ -1,4 +1,4 @@
-import { metrics, type Counter, type Histogram } from '@opentelemetry/api';
+import { metrics, type Counter, type Gauge, type Histogram } from '@opentelemetry/api';
 import { OTEL_SDK_KEY, type ShutdownableSdk } from './state.js';
 
 const sdk = (): ShutdownableSdk | undefined =>
@@ -61,6 +61,27 @@ export function otelHistograms(meterName: string): HistogramMetrics {
         histograms.set(name, histogram);
       }
       histogram.record(value, labels);
+    },
+  };
+}
+
+/** Gauge genérico (valor puntual por etiquetas) sobre la API de métricas de OpenTelemetry (no-op sin SDK). */
+export interface GaugeMetrics {
+  record(name: string, value: number, labels: Readonly<Record<string, string>>): void;
+}
+
+/** Crea los gauges bajo demanda (uno por nombre) con el meter `meterName`. */
+export function otelGauges(meterName: string): GaugeMetrics {
+  const meter = metrics.getMeter(meterName);
+  const gauges = new Map<string, Gauge>();
+  return {
+    record(name, value, labels) {
+      let gauge = gauges.get(name);
+      if (!gauge) {
+        gauge = meter.createGauge(name);
+        gauges.set(name, gauge);
+      }
+      gauge.record(value, labels);
     },
   };
 }

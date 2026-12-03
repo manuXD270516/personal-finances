@@ -5,6 +5,8 @@ import { sql } from 'kysely';
 import type { Pool } from 'pg';
 import { ForecastRun, type ForecastRunState, type ForecastRunStatus } from '../domain/index.js';
 import type {
+  EvaluationFilter,
+  EvaluationRepository,
   IdGenerator,
   ListRunsFilter,
   MaintenancePort,
@@ -13,6 +15,7 @@ import type {
   RunRepository,
   RunMetadata,
   SeriesRepository,
+  StoredEvaluation,
   StoredKnownItem,
   StoredPoint,
   StoredSeries,
@@ -549,6 +552,113 @@ export class PgMaintenance implements MaintenancePort {
       DELETE FROM forecasting.forecast_run WHERE workspace_id = ${workspaceId} AND id IN (${ids}) RETURNING id`.execute(
       db(),
     );
+    return rows.length;
+  }
+}
+
+// ───────────────────────────────────────────────────────────── evaluación frente al real
+
+interface EvaluationRow {
+  workspace_id: string;
+  period: string;
+  scope: StoredEvaluation['scope'];
+  scope_ref: string | null;
+  currency: string;
+  months_ahead: number;
+  forecast_run_id: string;
+  model_name: string;
+  model_version: string;
+  prediction: string;
+  lower_80: string;
+  upper_80: string;
+  lower_95: string;
+  upper_95: string;
+  actual: string;
+  naive_value: string | null;
+  evaluated_at: string;
+  first_evaluated_at: string;
+}
+
+const EVALUATION_COLUMNS =
+  sql.raw(`workspace_id, period, scope, scope_ref, currency, months_ahead, forecast_run_id,
+  model_name, model_version, prediction::text AS prediction, lower_80::text AS lower_80, upper_80::text AS upper_80,
+  lower_95::text AS lower_95, upper_95::text AS upper_95, actual::text AS actual, naive_value::text AS naive_value,
+  ${isoText('evaluated_at')} AS evaluated_at, ${isoText('first_evaluated_at')} AS first_evaluated_at`);
+
+const toEvaluation = (r: EvaluationRow): StoredEvaluation => ({
+  workspaceId: r.workspace_id,
+  period: r.period,
+  scope: r.scope,
+  scopeRef: r.scope_ref,
+  currency: r.currency,
+  monthsAhead: Number(r.months_ahead),
+  forecastRunId: r.forecast_run_id,
+  modelName: r.model_name,
+  modelVersion: r.model_version,
+  prediction: r.prediction,
+  lower80: r.lower_80,
+  upper80: r.upper_80,
+  lower95: r.lower_95,
+  upper95: r.upper_95,
+  actual: r.actual,
+  naiveValue: r.naive_value,
+  evaluatedAt: r.evaluated_at,
+  firstEvaluatedAt: r.first_evaluated_at,
+});
+
+/** `forecasting.forecast_evaluation` (add-forecast-accuracy): una fila por periodo, serie, moneda y periodos hacia adelante. */
+export class PgEvaluationRepository implements EvaluationRepository {
+  async listByPeriods(workspaceId: string, periods: readonly string[]): Promise<readonly StoredEvaluation[]> {
+    if (periods.length === 0) return [];
+    const { rows } = await sql<EvaluationRow>`
+      SELECT ${EVALUATION_COLUMNS} FROM forecasting.forecast_evaluation
+       WHERE workspace_id = ${workspaceId} AND period IN (${sql.join(periods.map((p) => sql`${p}`))})
+       ORDER BY period, scope, scope_ref NULLS FIRST, currency, months_ahead`.execute(db());
+    return rows.map(toEvaluation);
+  }
+
+  async upsertAll(rows: readonly StoredEvaluation[]): Promise<void> {
+    // Una sentencia por fila, en orden: nunca consultas en paralelo sobre el mismo cliente.
+    for (const e of rows) {
+      await sql`
+        INSERT INTO forecasting.forecast_evaluation (id, workspace_id, period, scope, scope_ref, currency, months_ahead,
+          forecast_run_id, model_name, model_version, prediction, lower_80, upper_80, lower_95, upper_95, actual,
+          naive_value, evaluated_at, first_evaluated_at)
+        VALUES (gen_random_uuid(), ${e.workspaceId}, ${e.period}, ${e.scope}, ${e.scopeRef}::uuid, ${e.currency},
+          ${e.monthsAhead}, ${e.forecastRunId}::uuid, ${e.modelName}, ${e.modelVersion}, ${e.prediction}::numeric,
+          ${e.lower80}::numeric, ${e.upper80}::numeric, ${e.lower95}::numeric, ${e.upper95}::numeric,
+          ${e.actual}::numeric, ${e.naiveValue}::numeric, ${e.evaluatedAt}::timestamptz,
+          ${e.firstEvaluatedAt}::timestamptz)
+        ON CONFLICT ON CONSTRAINT forecast_evaluation_point_uk DO UPDATE
+           SET forecast_run_id = EXCLUDED.forecast_run_id, model_name = EXCLUDED.model_name,
+               model_version = EXCLUDED.model_version, prediction = EXCLUDED.prediction, lower_80 = EXCLUDED.lower_80,
+               upper_80 = EXCLUDED.upper_80, lower_95 = EXCLUDED.lower_95, upper_95 = EXCLUDED.upper_95,
+               actual = EXCLUDED.actual, naive_value = EXCLUDED.naive_value, evaluated_at = EXCLUDED.evaluated_at`.execute(
+        db(),
+      );
+    }
+  }
+
+  async list(workspaceId: string, filter: EvaluationFilter): Promise<readonly StoredEvaluation[]> {
+    const where = [sql`workspace_id = ${workspaceId}`];
+    if (filter.scope !== undefined) where.push(sql`scope = ${filter.scope}`);
+    if (filter.scopeRef !== undefined)
+      where.push(sql`scope_ref IS NOT DISTINCT FROM ${filter.scopeRef}::uuid`);
+    if (filter.currency !== undefined) where.push(sql`currency = ${filter.currency}`);
+    if (filter.monthsAhead !== undefined) where.push(sql`months_ahead = ${filter.monthsAhead}`);
+    if (filter.fromPeriod !== undefined) where.push(sql`period >= ${filter.fromPeriod}`);
+    if (filter.toPeriod !== undefined) where.push(sql`period <= ${filter.toPeriod}`);
+    const { rows } = await sql<EvaluationRow>`
+      SELECT ${EVALUATION_COLUMNS} FROM forecasting.forecast_evaluation
+       WHERE ${sql.join(where, sql` AND `)}
+       ORDER BY period, scope, scope_ref NULLS FIRST, currency, months_ahead`.execute(db());
+    return rows.map(toEvaluation);
+  }
+
+  async purgeBefore(workspaceId: string, period: string): Promise<number> {
+    const { rows } = await sql<{ period: string }>`
+      DELETE FROM forecasting.forecast_evaluation WHERE workspace_id = ${workspaceId} AND period < ${period}
+      RETURNING period`.execute(db());
     return rows.length;
   }
 }

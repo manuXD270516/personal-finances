@@ -27,8 +27,11 @@ import {
   ForecastServiceError,
   type ForecastingDeps,
   type ForecastingSettings,
+  type EvaluationFilter,
+  type EvaluationRepository,
   type ListRunsFilter,
   type RunMetadata,
+  type StoredEvaluation,
   type StoredKnownItem,
   type MaintenancePort,
   type OperationPort,
@@ -158,6 +161,44 @@ export class InMemorySeries implements SeriesRepository {
   }
   async runMetadata(_ws: string, runId: string): Promise<RunMetadata | null> {
     return this.metadata.get(runId) ?? null;
+  }
+}
+
+export class InMemoryEvaluations implements EvaluationRepository {
+  readonly rows: StoredEvaluation[] = [];
+  private static key(e: StoredEvaluation): string {
+    return [e.workspaceId, e.period, e.scope, e.scopeRef ?? '', e.currency, e.monthsAhead].join('|');
+  }
+  async listByPeriods(workspaceId: string, periods: readonly string[]): Promise<readonly StoredEvaluation[]> {
+    return this.rows.filter((r) => r.workspaceId === workspaceId && periods.includes(r.period));
+  }
+  async upsertAll(rows: readonly StoredEvaluation[]): Promise<void> {
+    for (const row of rows) {
+      const i = this.rows.findIndex((r) => InMemoryEvaluations.key(r) === InMemoryEvaluations.key(row));
+      if (i < 0) this.rows.push(row);
+      else this.rows[i] = { ...row, firstEvaluatedAt: (this.rows[i] as StoredEvaluation).firstEvaluatedAt };
+    }
+  }
+  async list(workspaceId: string, filter: EvaluationFilter): Promise<readonly StoredEvaluation[]> {
+    return this.rows
+      .filter(
+        (r) =>
+          r.workspaceId === workspaceId &&
+          (filter.scope === undefined || r.scope === filter.scope) &&
+          (filter.scopeRef === undefined || r.scopeRef === filter.scopeRef) &&
+          (filter.currency === undefined || r.currency === filter.currency) &&
+          (filter.monthsAhead === undefined || r.monthsAhead === filter.monthsAhead) &&
+          (filter.fromPeriod === undefined || r.period >= filter.fromPeriod) &&
+          (filter.toPeriod === undefined || r.period <= filter.toPeriod),
+      )
+      .sort((a, b) => (a.period < b.period ? -1 : a.period > b.period ? 1 : 0));
+  }
+  async purgeBefore(workspaceId: string, period: string): Promise<number> {
+    const before = this.rows.length;
+    const keep = this.rows.filter((r) => r.workspaceId !== workspaceId || r.period >= period);
+    this.rows.length = 0;
+    this.rows.push(...keep);
+    return before - keep.length;
   }
 }
 
@@ -299,10 +340,16 @@ export interface TestWorld {
   readonly runs: InMemoryRuns;
   readonly series: InMemorySeries;
   readonly operations: InMemoryOperations;
+  readonly evaluations: InMemoryEvaluations;
   readonly service: ScriptedService;
   readonly records: Recorded[];
   readonly outbox: Parameters<OutboxPort['append']>[0][];
-  readonly metrics: { failures: string[]; durations: string[]; insufficient: number[] };
+  readonly metrics: {
+    failures: string[];
+    durations: string[];
+    insufficient: number[];
+    accuracy: { scopeType: string; mase: number | null; coverage80: number | null }[];
+  };
   flows: FlowRow[];
   loanComponents: LoanComponentInput[];
   liquidAccounts: LiquidAccountInput[];
@@ -323,6 +370,9 @@ export const DEFAULT_SETTINGS: ForecastingSettings = {
   staleDays: 35,
   rateValidityWindowDays: 7,
   coherenceGapRatio: '0.05',
+  accuracyGraceDays: 5,
+  accuracyWindow: 12,
+  degradedMase: '1.2',
 };
 
 /** Mundo de pruebas: fecha fija en America/La_Paz, dobles en memoria y mocks de los contratos de otros contextos. */
@@ -334,16 +384,23 @@ export function buildWorld(
   const runs = new InMemoryRuns();
   const series = new InMemorySeries();
   const operations = new InMemoryOperations();
+  const evaluations = new InMemoryEvaluations();
   const service = scriptedService();
   const records: Recorded[] = [];
   const outbox: Parameters<OutboxPort['append']>[0][] = [];
-  const metrics = { failures: [] as string[], durations: [] as string[], insufficient: [] as number[] };
+  const metrics = {
+    failures: [] as string[],
+    durations: [] as string[],
+    insufficient: [] as number[],
+    accuracy: [] as { scopeType: string; mase: number | null; coverage80: number | null }[],
+  };
   let n = 0;
   const world: TestWorld = {
     clock,
     runs,
     series,
     operations,
+    evaluations,
     service,
     records,
     outbox,
@@ -369,6 +426,7 @@ export function buildWorld(
     runs,
     series,
     operations,
+    evaluations,
     maintenance: new InMemoryMaintenance(runs),
     workspaces: { list: async () => world.workspaces.map((workspaceId) => ({ workspaceId })) },
     settingsOf: {
@@ -415,6 +473,7 @@ export function buildWorld(
       observeDuration: (outcome) => void metrics.durations.push(outcome),
       failure: (reason) => void metrics.failures.push(reason),
       insufficient: (count) => void metrics.insufficient.push(count),
+      accuracy: (input) => void metrics.accuracy.push(input),
     },
   };
   return Object.assign(world, { deps });

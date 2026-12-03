@@ -24,6 +24,8 @@ import {
   VariableLiquidOutflowBuilder,
   type ForecastRun,
 } from '../domain/index.js';
+import { accuracyBySeries } from './forecast-accuracy-queries.js';
+import { seriesKeyOf } from './evaluate-ended-periods.js';
 import type { ForecastingDeps, StoredSeries } from './ports.js';
 
 export const HORIZONS = [1, 3, 6, 12] as const;
@@ -114,6 +116,7 @@ export class ForecastQueries implements LatestForecastQuery, LiquidVariableSpend
           (input.scopeRef === undefined || s.scopeRef === input.scopeRef),
       );
       const gaps = this.coherenceGaps(rows);
+      const accuracy = await accuracyBySeries(deps, input.workspaceId);
       const series: ForecastSeriesDto[] = wanted.map((s) => ({
         ...seriesSummary(s),
         currency: s.currency,
@@ -127,6 +130,7 @@ export class ForecastQueries implements LatestForecastQuery, LiquidVariableSpend
             }
           : null,
         confidence: s.confidence,
+        accuracy: s.status === 'PUBLISHED' ? (accuracy.get(seriesKeyOf(s)) ?? null) : null,
         points: s.points
           .filter((p) => p.monthsAhead <= horizon)
           .map((p) =>

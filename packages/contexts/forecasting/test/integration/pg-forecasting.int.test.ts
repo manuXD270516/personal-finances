@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { PgUnitOfWork, requireSqlExecutor, runWithRequestContext } from '@pf/platform/api';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import type { StoredKnownItem, StoredSeries } from '../../src/application/ports.js';
+import type { StoredEvaluation, StoredKnownItem, StoredSeries } from '../../src/application/ports.js';
 import { ForecastRun, SpendingAnomaly, type AnomalyReason } from '../../src/domain/index.js';
 import {
   PgAnomalyMaintenance,
@@ -10,6 +10,7 @@ import {
   PgAnomalyScanRepository,
 } from '../../src/infrastructure/pg-anomalies.js';
 import {
+  PgEvaluationRepository,
   PgForecastOperations,
   PgForecastingUnitOfWork,
   PgMaintenance,
@@ -690,5 +691,107 @@ describe('PgAnomalyRepository', () => {
     expect(await inWs(w, () => maintenance.purge(w, input))).toEqual({ anomalies: 1, scans: 1 });
     expect(await inWs(w, () => anomalies.findById(w, oldOne.id))).toBeNull();
     expect(await inWs(w, () => anomalies.findById(w, recent.id))).not.toBeNull();
+  });
+});
+
+describe('PgEvaluationRepository (add-forecast-accuracy)', () => {
+  const evaluations = new PgEvaluationRepository();
+  const evaluation = (ws: string, over: Partial<StoredEvaluation> = {}): StoredEvaluation => ({
+    workspaceId: ws,
+    period: '2026-11',
+    scope: 'TOTAL_EXPENSE',
+    scopeRef: null,
+    currency: 'BOB',
+    monthsAhead: 1,
+    forecastRunId: randomUUID(),
+    modelName: 'ets',
+    modelVersion: '1.2',
+    prediction: '4350.00',
+    lower80: '3980.00',
+    upper80: '4790.00',
+    lower95: '3810.00',
+    upper95: '5050.00',
+    actual: '4512.40',
+    naiveValue: '4100.00',
+    evaluatedAt: '2026-12-06T09:15:00.000Z',
+    firstEvaluatedAt: '2026-12-06T09:15:00.000Z',
+    ...over,
+  });
+
+  it('[TC-FORECAST-ACCURACY-005] el round-trip conserva los decimales y la reevaluación actualiza el real sin tocar la primera evaluación', async () => {
+    const first = evaluation(w1);
+    await inWs(w1, () => evaluations.upsertAll([first]));
+    const [stored] = await inWs(w1, () => evaluations.listByPeriods(w1, ['2026-11']));
+    expect(stored).toMatchObject({
+      scope: 'TOTAL_EXPENSE',
+      scopeRef: null,
+      prediction: '4350.00',
+      actual: '4512.40',
+      naiveValue: '4100.00',
+      evaluatedAt: '2026-12-06T09:15:00.000Z',
+    });
+    // Un import tardío de 80.00 BOB: el trabajo del 2026-12-21 reevalúa con otro real y otro instante.
+    await inWs(w1, () =>
+      evaluations.upsertAll([
+        evaluation(w1, {
+          forecastRunId: first.forecastRunId,
+          actual: '4592.40',
+          evaluatedAt: '2026-12-21T09:15:00.000Z',
+          firstEvaluatedAt: '2026-12-21T09:15:00.000Z',
+        }),
+      ]),
+    );
+    const rows = await inWs(w1, () => evaluations.list(w1, { scope: 'TOTAL_EXPENSE', monthsAhead: 1 }));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      actual: '4592.40',
+      evaluatedAt: '2026-12-21T09:15:00.000Z',
+      firstEvaluatedAt: '2026-12-06T09:15:00.000Z',
+    });
+  });
+
+  it('[TC-FORECAST-ACCURACY-004] la clave admite una fila por periodo, serie, moneda y periodos hacia adelante (NULLS NOT DISTINCT)', async () => {
+    await inWs(w2, () =>
+      evaluations.upsertAll([
+        evaluation(w2),
+        evaluation(w2, { monthsAhead: 2 }),
+        evaluation(w2, { currency: 'USD', scope: 'LIQUID_VARIABLE_OUTFLOW' }),
+      ]),
+    );
+    await inWs(w2, () => evaluations.upsertAll([evaluation(w2, { prediction: '4400.00' })]));
+    const rows = await inWs(w2, () => evaluations.list(w2, {}));
+    expect(rows).toHaveLength(3);
+    expect(rows.find((r) => r.scope === 'TOTAL_EXPENSE' && r.monthsAhead === 1)?.prediction).toBe('4400.00');
+    const liquid = await inWs(w2, () =>
+      evaluations.list(w2, { scope: 'LIQUID_VARIABLE_OUTFLOW', currency: 'USD' }),
+    );
+    expect(liquid).toHaveLength(1);
+  });
+
+  it('[TC-FORECAST-ACCURACY-004] las evaluaciones de otro workspace no se ven ni se reevalúan y sin contexto la RLS falla (PF002)', async () => {
+    expect(await inWs(w1, () => evaluations.list(w1, { monthsAhead: 2 }))).toEqual([]);
+    expect(await inWs(w1, () => evaluations.listByPeriods(w2, ['2026-11']))).toEqual([]);
+    const code = await sqlState(() =>
+      new PgForecastingUnitOfWork(app).runSystem(() => evaluations.list(w1, {})),
+    );
+    expect(code).toBe('PF002');
+  });
+
+  it('la API (pf_app) solo lee la evaluación: insertar con ese rol se rechaza', async () => {
+    const code = await sqlState(() =>
+      asUser(() => appUow.run(w1, () => evaluations.upsertAll([evaluation(w1, { period: '2026-10' })]))),
+    );
+    expect(code).toBe('42501');
+    expect(await asUser(() => appUow.run(w1, () => evaluations.list(w1, {})))).toHaveLength(1);
+  });
+
+  it('[TC-FORECAST-ACCURACY-006] la retención purga las evaluaciones anteriores al periodo indicado y solo las del workspace', async () => {
+    await inWs(w1, () =>
+      evaluations.upsertAll([evaluation(w1, { period: '2024-01' }), evaluation(w1, { period: '2024-02' })]),
+    );
+    await inWs(w2, () => evaluations.upsertAll([evaluation(w2, { period: '2024-01' })]));
+    expect(await inWs(w1, () => evaluations.purgeBefore(w1, '2024-12'))).toBe(2);
+    expect((await inWs(w1, () => evaluations.list(w1, {}))).map((r) => r.period)).toEqual(['2026-11']);
+    expect((await inWs(w2, () => evaluations.list(w2, {}))).map((r) => r.period)).toContain('2024-01');
   });
 });

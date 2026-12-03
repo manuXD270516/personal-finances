@@ -126,6 +126,8 @@ export interface ForecastSeriesDto extends ForecastSeriesSummaryDto {
   } | null;
   readonly confidence: ForecastConfidenceDto | null;
   readonly points: readonly ForecastPointDto[];
+  /** Precisión a 1 periodo sobre los últimos 12 periodos evaluados; `null` si aún no hay evaluaciones (add-forecast-accuracy). */
+  readonly accuracy?: ForecastSeriesAccuracyDto | null;
 }
 
 export interface ForecastRunDto extends ForecastRunSummaryDto {
@@ -270,5 +272,96 @@ export interface SpendingAnomalyPageDto {
   readonly items: readonly SpendingAnomalyDto[];
   readonly nextCursor: string | null;
 }
+
+
+// ───────────────────────────────────────────────────── add-forecast-accuracy
+
+/** Indicadores de precisión de una serie y una cantidad de periodos hacia adelante (últimos 12 periodos evaluados). */
+export interface ForecastAccuracyIndicatorsDto {
+  /** Error absoluto medio en la moneda de la serie; `null` sin periodos evaluados. */
+  readonly mae: MoneyDto | null;
+  /** Porcentaje de reales dentro del intervalo del 80 %, con 2 decimales. */
+  readonly coverage80: string | null;
+  /** Promedio de esperado − real (positivo si sobreestima). */
+  readonly bias: MoneyDto | null;
+  /** Error escalado frente al ingenuo de un periodo (4 decimales); `null` si no hay o el ingenuo no se equivoca. */
+  readonly mase: string | null;
+  readonly periods: number;
+}
+
+/** Precisión a 1 periodo de una serie (`ForecastSeries.accuracy`); `degraded`: MASE > 1.2 en los 3 últimos periodos (D441). */
+export interface ForecastSeriesAccuracyDto extends ForecastAccuracyIndicatorsDto {
+  readonly degraded: boolean;
+}
+
+export interface ForecastAccuracySeriesDto {
+  readonly scope: ForecastScopeDto;
+  readonly scopeRef: string | null;
+  readonly currency: string;
+  readonly byMonthsAhead: readonly (ForecastAccuracyIndicatorsDto & { readonly monthsAhead: number })[];
+  /** Pérdida de precisión a 1 periodo. */
+  readonly degraded: boolean;
+}
+
+export interface ForecastAccuracyDto {
+  readonly series: readonly ForecastAccuracySeriesDto[];
+}
+
+export interface ForecastEvaluationRowDto {
+  readonly period: string;
+  readonly actual: MoneyDto;
+  readonly prediction: MoneyDto;
+  readonly interval80: { readonly lower: MoneyDto; readonly upper: MoneyDto };
+  /** Real menos esperado, con signo. */
+  readonly error: MoneyDto;
+  readonly absError: MoneyDto;
+  readonly inInterval80: boolean;
+  readonly inInterval95: boolean;
+  readonly model: { readonly name: string; readonly version: string };
+  readonly forecastRunId: string;
+  readonly evaluatedAt: string;
+}
+
+export type ForecastEvaluationsStatusDto = 'AVAILABLE' | 'NO_EVALUATIONS' | 'DISABLED';
+
+/** Evaluaciones de una serie y una cantidad de periodos hacia adelante (insumo del reporte 16 de REPORTING). */
+export interface ForecastEvaluationsDto {
+  readonly status: ForecastEvaluationsStatusDto;
+  /** Primer periodo que se evaluará y desde qué fecha; `null` si hay evaluaciones o no hay ninguna corrida completada. */
+  readonly firstEvaluation: { readonly period: string; readonly from: string } | null;
+  readonly scope: ForecastScopeDto;
+  readonly scopeRef: string | null;
+  readonly currency: string;
+  readonly monthsAhead: number;
+  readonly rows: readonly ForecastEvaluationRowDto[];
+  readonly indicators: ForecastAccuracyIndicatorsDto & { readonly degraded: boolean };
+}
+
+/**
+ * Query pública (REPORTING, reporte 16): evaluaciones de los pronósticos frente al real. Lee `forecasting.forecast_evaluation`
+ * en la unidad de trabajo del llamador si existe. Sin función de pronóstico: `DISABLED`, sin cifras.
+ */
+export interface ForecastAccuracyQuery {
+  listEvaluations(input: {
+    readonly workspaceId: string;
+    readonly scope: ForecastScopeDto;
+    readonly scopeRef?: string;
+    /** Moneda de la serie (`LIQUID_VARIABLE_OUTFLOW`); por omisión la moneda de reporte. */
+    readonly currency?: string;
+    readonly monthsAhead: number;
+    /** Etiquetas de periodo `YYYY-MM` (inclusive). */
+    readonly from?: string;
+    readonly to?: string;
+  }): Promise<ForecastEvaluationsDto>;
+  indicators(input: { readonly workspaceId: string }): Promise<ForecastAccuracyDto>;
+}
+
+export const FORECAST_ACCURACY_QUERY = Symbol.for('pf.forecasting.ForecastAccuracyQuery');
+
+/** Métricas de calidad (docs/18): promedio por tipo de serie, sin identificadores ni montos. */
+export const ACCURACY_METRICS = {
+  mase: 'pf.ml.forecast.mase',
+  coverage80: 'pf.ml.forecast.coverage80',
+} as const;
 
 export * from './portability.js';

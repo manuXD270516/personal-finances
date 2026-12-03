@@ -12,9 +12,11 @@ invariants: []
 priority: low
 type: domain
 level: application
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - packages/contexts/forecasting/src/application/forecast-accuracy.test.ts
+  - packages/contexts/forecasting/test/integration/pg-forecasting.int.test.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["accuracy"]

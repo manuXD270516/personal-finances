@@ -39,4 +39,10 @@ export const FORECASTING_PORTABILITY_EXCLUSIONS: readonly PortabilityExclusion[]
     table: 'forecasting.spending_anomaly_scan',
     reason: 'Registro operativo de las versiones ya evaluadas por la detección diaria; no es dato del usuario.',
   },
+  // add-forecast-accuracy: la evaluación frente al real se recalcula con las corridas y los datos del workspace.
+  {
+    table: 'forecasting.forecast_evaluation',
+    reason:
+      'Dato derivado de las corridas del pronóstico y del real; un workspace importado empieza sin corridas, así que no hay nada que evaluar hasta su primer pronóstico.',
+  },
 ];

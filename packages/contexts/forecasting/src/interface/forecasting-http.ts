@@ -2,11 +2,13 @@ import { Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestj
 import { ApiProblem } from '@pf/platform/api';
 import { ValidatedQuery, principalOf, type ApiRequest, type ApiResponse } from '@pf/platform/nest';
 import type { ForecastScopeDto } from '../contracts/index.js';
+import type { ForecastAccuracyQueries } from '../application/forecast-accuracy-queries.js';
 import type { ForecastQueries } from '../application/forecast-queries.js';
 import type { RequestForecastRun } from '../application/request-forecast-run.js';
 
 export const FORECASTING_REQUEST = Symbol('FORECASTING_REQUEST');
 export const FORECASTING_QUERIES = Symbol('FORECASTING_QUERIES');
+export const FORECASTING_ACCURACY = Symbol('FORECASTING_ACCURACY');
 
 type Json = Record<string, unknown>;
 
@@ -54,6 +56,7 @@ export class ForecastingController {
   constructor(
     @Inject(FORECASTING_REQUEST) private readonly requests: RequestForecastRun,
     @Inject(FORECASTING_QUERIES) private readonly queries: ForecastQueries,
+    @Inject(FORECASTING_ACCURACY) private readonly accuracy: ForecastAccuracyQueries,
   ) {}
 
   @Post('workspaces/:workspaceId/forecasts')
@@ -126,6 +129,12 @@ export class ForecastingController {
     if (!period) throw new ApiProblem('INVALID_FILTER', 'period is required');
     const scopeRef = str(query, 'scopeRef');
     return this.queries.listKnownItems({ workspaceId, scope, period, ...(scopeRef ? { scopeRef } : {}) });
+  }
+
+  /** Precisión de los pronósticos frente al real por serie (ruta literal antes de `:runId`; add-forecast-accuracy). */
+  @Get('workspaces/:workspaceId/forecasts/accuracy')
+  getAccuracy(@Param('workspaceId') workspaceId: string) {
+    return this.accuracy.indicators({ workspaceId });
   }
 
   @Get('workspaces/:workspaceId/forecasts/:runId')

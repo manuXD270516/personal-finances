@@ -10,3 +10,5 @@ export * from './robust-stats.js';
 export * from './spending-anomaly-detector.js';
 export * from './expense-history-index.js';
 export * from './spending-anomaly.js';
+export * from './forecast-evaluator.js';
+export * from './accuracy-aggregator.js';

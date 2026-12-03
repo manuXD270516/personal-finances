@@ -65,10 +65,11 @@ describe('[TC-IDENTITY-EXPORT-010] cobertura de tablas del export (estática)', 
     }
   });
 
-  it('[TC-FORECAST-SERVICE-039] [TC-FORECAST-ANOMALY-024] los pronósticos y los gastos atípicos no viajan en la exportación: sus siete tablas están excluidas con motivo y sin sección', () => {
+  it('[TC-FORECAST-SERVICE-039] [TC-FORECAST-ANOMALY-024] los pronósticos y los gastos atípicos no viajan en la exportación: sus ocho tablas están excluidas con motivo y sin sección', () => {
     const excluded = PORTABILITY_EXCLUSIONS.filter((e) => e.table.startsWith('forecasting.'));
     expect(excluded.map((e) => e.table).sort()).toEqual([
       'forecasting.backtest_result',
+      'forecasting.forecast_evaluation',
       'forecasting.forecast_known_item',
       'forecasting.forecast_point',
       'forecasting.forecast_run',

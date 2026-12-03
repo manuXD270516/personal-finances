@@ -287,6 +287,53 @@ export interface MaintenancePort {
   deleteRuns(workspaceId: string, runIds: readonly string[]): Promise<number>;
 }
 
+/**
+ * Evaluación de un punto publicado frente al real del periodo terminado (openspec add-forecast-accuracy; tabla
+ * `forecasting.forecast_evaluation`). El error y los indicadores se derivan al leer; aquí solo los datos.
+ */
+export interface StoredEvaluation {
+  readonly workspaceId: string;
+  readonly period: string;
+  readonly scope: SeriesScope;
+  readonly scopeRef: string | null;
+  readonly currency: string;
+  readonly monthsAhead: number;
+  readonly forecastRunId: string;
+  readonly modelName: string;
+  readonly modelVersion: string;
+  readonly prediction: string;
+  readonly lower80: string;
+  readonly upper80: string;
+  readonly lower95: string;
+  readonly upper95: string;
+  readonly actual: string;
+  /** Real del periodo anterior (pronóstico ingenuo de un periodo); `null` si no hay. */
+  readonly naiveValue: string | null;
+  readonly evaluatedAt: string;
+  readonly firstEvaluatedAt: string;
+}
+
+export interface EvaluationFilter {
+  readonly scope?: SeriesScope;
+  /** `undefined` no filtra; `null` exige una serie sin referencia (total, ingreso, gasto variable líquido). */
+  readonly scopeRef?: string | null;
+  readonly currency?: string;
+  readonly monthsAhead?: number;
+  readonly fromPeriod?: string;
+  readonly toPeriod?: string;
+}
+
+export interface EvaluationRepository {
+  /** Las evaluaciones de los periodos indicados (para comparar con el real recalculado). */
+  listByPeriods(workspaceId: string, periods: readonly string[]): Promise<readonly StoredEvaluation[]>;
+  /** Inserta o reemplaza por la clave (periodo, serie, moneda, periodos hacia adelante); conserva `firstEvaluatedAt`. */
+  upsertAll(rows: readonly StoredEvaluation[]): Promise<void>;
+  /** Filas que cumplen el filtro, por periodo ascendente. */
+  list(workspaceId: string, filter: EvaluationFilter): Promise<readonly StoredEvaluation[]>;
+  /** Borra las evaluaciones de periodos anteriores a `period` (retención de 24 meses). */
+  purgeBefore(workspaceId: string, period: string): Promise<number>;
+}
+
 export interface WorkspaceDirectory {
   list(): Promise<readonly { readonly workspaceId: string }[]>;
 }
@@ -301,7 +348,16 @@ export interface ForecastingSettings {
   readonly rateValidityWindowDays: number;
   /** `FORECASTING_COHERENCE_GAP_RATIO` (por omisión 0.05): umbral de la diferencia entre categorías y total. */
   readonly coherenceGapRatio: string;
+  /** `FORECASTING_ACCURACY_GRACE_DAYS` (por omisión 5): días de gracia tras el fin del periodo antes de evaluarlo (D440). */
+  readonly accuracyGraceDays?: number;
+  /** `FORECASTING_ACCURACY_WINDOW` (por omisión 12): periodos evaluados que entran en los indicadores. */
+  readonly accuracyWindow?: number;
+  /** `FORECASTING_DEGRADED_MASE` (por omisión 1.2): umbral del error escalado de la pérdida de precisión (D441). */
+  readonly degradedMase?: string;
 }
+
+/** Valores por omisión de la evaluación (docs/config-reference.md). */
+export const DEFAULT_ACCURACY_GRACE_DAYS = 5;
 
 export interface ForecastMetrics {
   /** Duración de una corrida por resultado. */
@@ -309,7 +365,18 @@ export interface ForecastMetrics {
   /** Falla de una corrida por motivo (`unavailable`, `rejected`, `timeout`, `invalid_output`). */
   failure(reason: 'unavailable' | 'rejected' | 'timeout' | 'invalid_output'): void;
   insufficient(count: number): void;
+  /**
+   * Calidad del pronóstico por tipo de serie (`pf.ml.forecast.mase` y `pf.ml.forecast.coverage80`, NFR-OBS-009): promedio
+   * entre las series y los workspaces, sin identificadores ni montos.
+   */
+  accuracy?(input: {
+    readonly scopeType: AccuracyScopeType;
+    readonly mase: number | null;
+    readonly coverage80: number | null;
+  }): void;
 }
+
+export type AccuracyScopeType = 'total' | 'income' | 'group' | 'category' | 'liquid';
 
 export interface ForecastingDeps {
   readonly uow: UnitOfWork;
@@ -336,4 +403,6 @@ export interface ForecastingDeps {
   readonly clock: Clock;
   readonly settings: ForecastingSettings;
   readonly metrics: ForecastMetrics;
+  /** Evaluación frente al real (add-forecast-accuracy); sin él la evaluación no corre ni se consulta. */
+  readonly evaluations?: EvaluationRepository;
 }
