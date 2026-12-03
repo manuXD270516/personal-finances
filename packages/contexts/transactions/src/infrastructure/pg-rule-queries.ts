@@ -8,6 +8,7 @@ import type {
   ClassificationSubjectDto,
   ClassificationSubjectsQuery,
 } from '../contracts/index.js';
+import { withHashJoins } from './with-hash-joins.js';
 
 const db = () => unitOfWorkKysely<Record<string, never>>() as Kysely<Record<string, never>>;
 
@@ -54,6 +55,37 @@ function decodeCursor(cursor: string): { date: string; id: string } {
     throw new DomainError('VALIDATION_FAILED', 'invalid cursor').at('/after');
   }
   return { date, id };
+}
+
+/** Sentencia de la evidencia de clasificación manual (expuesta para verificar su plan en las pruebas de integración). */
+export function evidenceStatement(input: {
+  readonly workspaceId: string;
+  readonly from: string;
+  readonly to: string;
+  readonly limit: number;
+}) {
+  return sql<SubjectRow>`
+      SELECT t.id, t.version, t.status, t.kind, t.account_id, t.currency, t.amount::text AS amount, c.scale,
+             t.description, t.notes, t.counterparty_id, t.source, t.external_ref_namespace,
+             t.transaction_date::text AS transaction_date, t.review_status
+        FROM txn.transaction t
+        JOIN fx.currency c ON c.code = t.currency
+        JOIN txn.transaction_split s
+          ON s.workspace_id = t.workspace_id AND s.transaction_id = t.id AND s.superseded_in_revision IS NULL
+        JOIN classification.category cat ON cat.id = s.category_id AND cat.workspace_id = s.workspace_id
+       WHERE t.workspace_id = ${input.workspaceId}
+         AND t.kind IN ('INCOME', 'EXPENSE', 'REFUND') AND t.status <> 'VOIDED' AND t.debt_role IS NULL
+         AND t.transaction_date BETWEEN ${input.from}::date AND ${input.to}::date
+         AND t.source IN ('MANUAL', 'IMPORT', 'RECURRING', 'SYSTEM')
+         AND cat.system_code IS DISTINCT FROM 'UNCATEGORIZED'
+         AND cat.system_code IS DISTINCT FROM 'UNCATEGORIZED_INCOME'
+         AND (s.category_origin = 'MANUAL' OR (s.category_origin IS NULL AND t.source IN ('MANUAL', 'IMPORT')))
+         AND NOT EXISTS (
+           SELECT 1 FROM txn.transaction_split o
+            WHERE o.workspace_id = t.workspace_id AND o.transaction_id = t.id
+              AND o.superseded_in_revision IS NULL AND o.id <> s.id)
+       ORDER BY t.transaction_date DESC, t.id DESC
+       LIMIT ${input.limit + 1}`;
 }
 
 /**
@@ -112,34 +144,15 @@ export class PgClassificationSubjects implements ClassificationSubjectsQuery {
    * (`category_origin IS NULL`, anterior al motor de reglas) solo cuenta en transacciones registradas a mano o
    * importadas: recurrentes, deudas, metas y sistema las clasificó un proceso, no una persona.
    *
-   * Solo cuenta la transacción con un único split vigente. Ese conteo va en una unión LATERAL correlacionada por
-   * (workspace_id, transaction_id): obliga al planificador a usar transaction_split_tx_idx aun cuando el workspace es
-   * recién creado y sus estadísticas están vacías (fix-category-suggestions-perf: con la unión plana y el NOT EXISTS
-   * cruzaba todos los splits del workspace por cada transacción, costo cuadrático: 5 000 filas en ~4,5 s).
+   * Solo cuenta la transacción con un único split vigente (unión plana con `NOT EXISTS`). Con las estadísticas del
+   * planificador vacías (workspace recién creado, antes del primer ANALYZE) esa forma recibe un `Nested Loop` con
+   * `Join Filter` cuadrático (fix-category-suggestions-perf: 5 000 filas en ~4,5 s); por eso se ejecuta con
+   * `withHashJoins` (fix-rule-suggestions-perf): unión por hash o mezcla, mismo SQL y misma evidencia. La variante
+   * `LATERAL` de #332 arreglaba ese caso pero con estadísticas frescas era ~6 veces más lenta (1 334 vs 217 ms).
    */
   async listEvidence(input: Parameters<ClassificationSubjectsQuery['listEvidence']>[0]) {
     const limit = Math.min(Math.max(input.limit, 1), MAX_SUBJECTS);
-    const { rows } = await sql<SubjectRow>`
-      SELECT t.id, t.version, t.status, t.kind, t.account_id, t.currency, t.amount::text AS amount, c.scale,
-             t.description, t.notes, t.counterparty_id, t.source, t.external_ref_namespace,
-             t.transaction_date::text AS transaction_date, t.review_status
-        FROM txn.transaction t
-        JOIN fx.currency c ON c.code = t.currency
-        JOIN LATERAL (
-          SELECT s0.id, s0.category_id, s0.category_origin, count(*) OVER () AS current_splits
-            FROM txn.transaction_split s0
-           WHERE s0.workspace_id = t.workspace_id AND s0.transaction_id = t.id AND s0.superseded_in_revision IS NULL
-        ) s ON s.current_splits = 1
-        JOIN classification.category cat ON cat.id = s.category_id AND cat.workspace_id = t.workspace_id
-       WHERE t.workspace_id = ${input.workspaceId}
-         AND t.kind IN ('INCOME', 'EXPENSE', 'REFUND') AND t.status <> 'VOIDED' AND t.debt_role IS NULL
-         AND t.transaction_date BETWEEN ${input.from}::date AND ${input.to}::date
-         AND t.source IN ('MANUAL', 'IMPORT', 'RECURRING', 'SYSTEM')
-         AND cat.system_code IS DISTINCT FROM 'UNCATEGORIZED'
-         AND cat.system_code IS DISTINCT FROM 'UNCATEGORIZED_INCOME'
-         AND (s.category_origin = 'MANUAL' OR (s.category_origin IS NULL AND t.source IN ('MANUAL', 'IMPORT')))
-       ORDER BY t.transaction_date DESC, t.id DESC
-       LIMIT ${limit + 1}`.execute(db());
+    const { rows } = await withHashJoins(() => evidenceStatement({ ...input, limit }).execute(db()));
     const page = rows.slice(0, limit);
     const sourceOf = new Map(page.map((r) => [r.id, r.source]));
     const items = await this.hydrate(input.workspaceId, page);
