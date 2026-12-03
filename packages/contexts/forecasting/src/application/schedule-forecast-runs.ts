@@ -1,12 +1,16 @@
-import { FinancialPeriodCalendar, Instant, LocalDate, PeriodCalendar, shiftLabel } from '@pf/shared-kernel';
+import { FinancialPeriodCalendar, Instant, LocalDate, shiftLabel } from '@pf/shared-kernel';
 import { ForecastRun } from '../domain/index.js';
 import type { ForecastingDeps } from './ports.js';
+import { EvaluateEndedPeriods } from './evaluate-ended-periods.js';
+import { keptRunIds } from './retention.js';
 import { runChanges, runEntry, runSteps } from './support.js';
 
 export interface ScheduleSummary {
   readonly workspaces: number;
   readonly created: number;
   readonly purged: number;
+  /** Filas de evaluación escritas por el paso de precisión (add-forecast-accuracy). */
+  readonly evaluated: number;
   /** Workspaces cuya unidad de trabajo falló (se reintentan al día siguiente); solo el nombre del error. */
   readonly failed: number;
   readonly errors: readonly string[];
@@ -15,7 +19,6 @@ export interface ScheduleSummary {
 const DAY_MS = 86_400_000;
 const SUPERSEDED_RETENTION_DAYS = 30;
 const FAILED_RETENTION_DAYS = 90;
-const KEPT_PERIODS = 24;
 
 /**
  * `ScheduleForecastRuns` (job `forecasting.schedule`; openspec add-ml-forecasting-service, decisión 13): por workspace y
@@ -28,7 +31,8 @@ export class ScheduleForecastRuns {
 
   async run(): Promise<ScheduleSummary> {
     const { deps } = this;
-    if (!deps.settings.enabled) return { workspaces: 0, created: 0, purged: 0, failed: 0, errors: [] };
+    if (!deps.settings.enabled)
+      return { workspaces: 0, created: 0, purged: 0, evaluated: 0, failed: 0, errors: [] };
     let workspaces = 0;
     let created = 0;
     let purged = 0;
@@ -46,7 +50,16 @@ export class ScheduleForecastRuns {
     } catch (err) {
       errors.push(err instanceof Error ? err.name : typeof err);
     }
-    return { workspaces, created, purged, failed: errors.length, errors };
+    // Evaluación de los pronósticos frente al real (add-forecast-accuracy): independiente de la creación y la purga.
+    let evaluated = 0;
+    try {
+      const evaluation = await new EvaluateEndedPeriods(deps).run();
+      evaluated = evaluation.evaluated;
+      errors.push(...evaluation.errors);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.name : typeof err);
+    }
+    return { workspaces, created, purged, evaluated, failed: errors.length, errors };
   }
 
   /** `true` si creó una corrida programada. */
@@ -116,20 +129,12 @@ export class ScheduleForecastRuns {
           statuses: ['COMPLETED', 'SUPERSEDED'],
           limit: 500,
         });
-        const kept = new Set<string>();
-        for (let i = 1; i <= KEPT_PERIODS; i += 1) {
-          const start = PeriodCalendar.rangeFor(shiftLabel(current, -i), ws.startDay).start.toString();
-          const forecasters = history
-            .filter(
-              (r) =>
-                r.snapshot.completedAt !== null &&
-                LocalDate.ofInstant(Instant.parse(r.snapshot.completedAt), ws.timeZone).toString() <= start,
-            )
-            .sort(
-              (a, b) => Date.parse(b.snapshot.completedAt ?? '') - Date.parse(a.snapshot.completedAt ?? ''),
-            );
-          if (forecasters[0]) kept.add(forecasters[0].id);
-        }
+        const kept = keptRunIds({
+          history,
+          timeZone: ws.timeZone,
+          startDay: ws.startDay,
+          currentPeriod: current,
+        });
         return kept;
       });
       const toDelete = list

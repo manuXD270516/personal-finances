@@ -10,24 +10,24 @@
 
 ## 2. DOMAIN (TDD)
 
-- [ ] 2.1 `ForecastEvaluator` puro test-first (real con la regla de la serie, error, error absoluto, dentro del 80 % y del 95 %, series no publicadas fuera): TC-FORECAST-ACCURACY-001, -002
-- [ ] 2.2 `AccuracyAggregator` puro test-first (MAE, cobertura, sesgo, MASE con el ingenuo de la ventana, `periods`, pérdida de precisión con 3 periodos): TC-FORECAST-ACCURACY-003, -007; PBT con timeout explícito (cobertura en [0, 100]; MAE ≥ 0; sesgo de errores simétricos = 0)
+- [x] 2.1 `ForecastEvaluator` puro test-first (real con la regla de la serie, error, error absoluto, dentro del 80 % y del 95 %, series no publicadas fuera): TC-FORECAST-ACCURACY-001, -002 *(2026-12-03: `ForecastEvaluator` (`evaluate`, `actualOf`, `isEvaluable`) con TC-FORECAST-ACCURACY-001 y -002 y PBT del error absoluto y del 80 % dentro del 95 %)*
+- [x] 2.2 `AccuracyAggregator` puro test-first (MAE, cobertura, sesgo, MASE con el ingenuo de la ventana, `periods`, pérdida de precisión con 3 periodos): TC-FORECAST-ACCURACY-003, -007; PBT con timeout explícito (cobertura en [0, 100]; MAE ≥ 0; sesgo de errores simétricos = 0) *(2026-12-03: `AccuracyAggregator` con TC-FORECAST-ACCURACY-003 y -007; PBT con timeout de 30 s: cobertura en [0, 100], MAE ≥ 0 y sesgo de errores simétricos 0)*
 
 ## 3. APPLICATION
 
-- [ ] 3.1 `EvaluateEndedPeriods` dentro de `forecasting.schedule`, solo con `FORECASTING_ENABLED` (gracia, reevaluación de los 3 últimos periodos terminados si cambió el real, periodo sin registros omitido, corridas conservadas as-built y la más tardía ante dos para el mismo punto, retención de 24 meses): TC-FORECAST-ACCURACY-004..006, -009, -010 *(D440)*
-- [ ] 3.2 `ForecastAccuracyQuery` y `GetForecastAccuracy`; `ForecastSeries.accuracy`: TC-FORECAST-ACCURACY-003, -007 *(D439 y D441)*
+- [x] 3.1 `EvaluateEndedPeriods` dentro de `forecasting.schedule`, solo con `FORECASTING_ENABLED` (gracia, reevaluación de los 3 últimos periodos terminados si cambió el real, periodo sin registros omitido, corridas conservadas as-built y la más tardía ante dos para el mismo punto, retención de 24 meses): TC-FORECAST-ACCURACY-004..006, -009, -010 *(D440)* *(2026-12-03: `EvaluateEndedPeriods` dentro de `ScheduleForecastRuns.run` tras la purga, solo con `FORECASTING_ENABLED`; retención compartida en `retention.ts`; TC-FORECAST-ACCURACY-004..006 y -009, -010 en `forecast-accuracy.test.ts`; las evaluaciones se purgan a los 24 meses)*
+- [x] 3.2 `ForecastAccuracyQuery` y `GetForecastAccuracy`; `ForecastSeries.accuracy`: TC-FORECAST-ACCURACY-003, -007 *(D439 y D441)* *(2026-12-03: `ForecastAccuracyQueries` (`listEvaluations`, `indicators`) y `ForecastSeries.accuracy` en `getLatest`; el contrato `ForecastAccuracyQuery` queda en `@pf/forecasting/contracts` para el reporte 16; TC-FORECAST-ACCURACY-003 y -007 a nivel de aplicación)*
 - [ ] 3.3 REPORTING: reporte 16 (filas, indicadores, `NO_EVALUATIONS` con el primer periodo o sin corridas completadas, `DISABLED`), CSV auditado y drill-down; catálogo 16 de 16 y actualización de TC-REPORTING-REPORTS-001 y -048 (16 disponibles): TC-REPORTING-ACCURACY-001..007
 
 ## 4. INFRASTRUCTURE
 
-- [ ] 4.1 Migración expand `forecasting_evaluation` (RLS forzada fail-closed, grants, registro, matriz TC-SECURITY-RLS-007); timestamp posterior a la última migración de `main` (hoy `20261127120200`)
-- [ ] 4.2 Test de integración del trabajo diario con dos workspaces (aislamiento, reevaluación tras un import tardío, sin consultas en paralelo sobre el mismo cliente): TC-FORECAST-ACCURACY-004, -005
-- [ ] 4.3 Métricas `pf.ml.forecast.mase` y `pf.ml.forecast.coverage80`; variables nuevas en `docs/config-reference.md` (`pnpm config:docs:check`): TC-FORECAST-ACCURACY-008
+- [x] 4.1 Migración expand `forecasting_evaluation` (RLS forzada fail-closed, grants, registro, matriz TC-SECURITY-RLS-007); timestamp posterior a la última migración de `main` (hoy `20261127120200`) *(2026-12-03: `20261203100000_forecasting_evaluation.sql`, `purge_order` 206; `pf_app` lee y `pf_worker` inserta, actualiza y borra; matriz TC-SECURITY-RLS-007 y -017 sobre el registro)*
+- [x] 4.2 Test de integración del trabajo diario con dos workspaces (aislamiento, reevaluación tras un import tardío, sin consultas en paralelo sobre el mismo cliente): TC-FORECAST-ACCURACY-004, -005 *(2026-12-03: `pg-forecasting.int.test.ts` (round-trip, reevaluación que conserva la primera evaluación, clave `NULLS NOT DISTINCT`, aislamiento y PF002, `pf_app` de solo lectura, retención) y `forecast-accuracy.api.test.ts` (dos workspaces, trabajo del 2026-12-06 y reevaluación del 2026-12-21))*
+- [x] 4.3 Métricas `pf.ml.forecast.mase` y `pf.ml.forecast.coverage80`; variables nuevas en `docs/config-reference.md` (`pnpm config:docs:check`): TC-FORECAST-ACCURACY-008 *(2026-12-03: gauges `pf.ml.forecast.mase` y `pf.ml.forecast.coverage80` por `scope_type` (total, income, group, category, liquid), promedio entre series y workspaces; variables `FORECASTING_ACCURACY_GRACE_DAYS`, `FORECASTING_ACCURACY_WINDOW` y `FORECASTING_DEGRADED_MASE` en `docs/config-reference.md`)*
 
 ## 5. API
 
-- [ ] 5.1 `getForecastVsActualReport`, `getForecastAccuracy` y `ForecastSeries.accuracy` en el contrato (aditivo; Spectral y Redocly sin errores; `pnpm contract:breaking` limpio): TC-REPORTING-ACCURACY-001, -002, -004
+- [ ] 5.1 `getForecastVsActualReport`, `getForecastAccuracy` y `ForecastSeries.accuracy` en el contrato (aditivo; Spectral y Redocly sin errores; `pnpm contract:breaking` limpio): TC-REPORTING-ACCURACY-001, -002, -004 *(2026-12-03, primer PR: `getForecastAccuracy` y `ForecastSeries.accuracy` hechos y validados con oasdiff, Spectral y Redocly; queda `getForecastVsActualReport`, del segundo PR)*
 
 ## 6. UI
 

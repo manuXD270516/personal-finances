@@ -1025,6 +1025,25 @@ export const VARIABLES = {
       'Fracción del gasto total esperado de un periodo a partir de la cual la vista de pronósticos informa la diferencia entre la suma de las categorías y el total (cada serie se pronostica por separado, sin reconciliación). `0.05` = 5 %.',
     default: '0.05',
   }),
+  // ── FORECAST: precisión de los pronósticos frente al real (openspec add-forecast-accuracy; D440, D441) ──
+  FORECASTING_ACCURACY_GRACE_DAYS: variable(z.coerce.number().int().min(0).max(31), {
+    group: 'Forecasting',
+    description:
+      'Días de gracia tras el fin de un periodo antes de evaluar su pronóstico frente al real (D440): se evalúa en el trabajo diario `forecasting.schedule` cuando hoy ≥ fin del periodo + gracia + 1 (por omisión 5, para que lleguen los imports tardíos). La API la usa para indicar desde cuándo se evaluará el primer periodo.',
+    default: '5',
+  }),
+  FORECASTING_ACCURACY_WINDOW: variable(z.coerce.number().int().min(3).max(24), {
+    group: 'Forecasting',
+    description:
+      'Cantidad de periodos evaluados más recientes que entran en los indicadores de precisión (error absoluto medio, cobertura del 80 %, sesgo y error escalado) por serie y cantidad de periodos hacia adelante.',
+    default: '12',
+  }),
+  FORECASTING_DEGRADED_MASE: variable(z.coerce.number().gt(0), {
+    group: 'Forecasting',
+    description:
+      'Umbral del error escalado (MASE) a 1 periodo por encima del cual un periodo cuenta para la pérdida de precisión (D441): la vista de pronósticos la indica cuando se supera en cada uno de los 3 últimos periodos evaluados. Sin notificación.',
+    default: '1.2',
+  }),
   // ── FORECAST: gastos atípicos (openspec add-spending-anomaly-detection; D473, D474; mediana y MAD en TypeScript) ──
   FORECASTING_ANOMALIES_ENABLED: variable(bool, {
     group: 'Forecasting',
@@ -1858,6 +1877,9 @@ export const APP_VARIABLES = {
     'FORECASTING_ENABLED',
     'FORECASTING_STALE_DAYS',
     'FORECASTING_COHERENCE_GAP_RATIO',
+    'FORECASTING_ACCURACY_GRACE_DAYS',
+    'FORECASTING_ACCURACY_WINDOW',
+    'FORECASTING_DEGRADED_MASE',
     'FORECASTING_ANOMALIES_ENABLED',
     'REPORTING_RATE_VALIDITY_WINDOW',
     'REPORTING_BUDGET_RISK_ENABLED',
@@ -1958,6 +1980,9 @@ export const APP_VARIABLES = {
     'FORECASTING_HISTORY_MAX_PERIODS',
     'FORECASTING_MIN_PERIODS_MODEL',
     'FORECASTING_MIN_PERIODS_SIMPLE',
+    'FORECASTING_ACCURACY_GRACE_DAYS',
+    'FORECASTING_ACCURACY_WINDOW',
+    'FORECASTING_DEGRADED_MASE',
     'FORECASTING_ANOMALIES_ENABLED',
     'FORECASTING_ANOMALY_LOOKBACK_DAYS',
     'FORECASTING_ANOMALY_ROBUST_Z',

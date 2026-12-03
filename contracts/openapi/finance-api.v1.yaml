@@ -15509,6 +15509,35 @@ paths:
         '500': { $ref: '#/components/responses/InternalServerError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /workspaces/{workspaceId}/forecasts/accuracy:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Forecasts]
+      operationId: getForecastAccuracy
+      summary: Accuracy of the forecasts against the actuals, by series and periods ahead
+      description: |
+        For each series that has evaluated periods (a finished period is evaluated once the grace period after its end has
+        passed, and the 3 latest finished periods are re-evaluated when the actual changes): the mean absolute error in the
+        series currency, the coverage of the 80 % interval (percentage of actuals inside, 2 decimals), the bias (mean of
+        expected minus actual; positive if it overestimates) and the scaled error against the one-period naive forecast, over
+        the latest 12 evaluated periods, with the number of periods used. `degraded` is true when the scaled error at one
+        period ahead is above 1.2 in each of the 3 latest evaluated periods (no notification is sent). Without the forecast
+        feature in the installation the list is empty.
+      x-openspec-capability: [forecast/expense-forecasting]
+      x-required-role: VIEWER
+      responses:
+        '200':
+          description: Accuracy by series
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForecastAccuracy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /workspaces/{workspaceId}/forecasts/latest/known-items:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
@@ -30070,6 +30099,59 @@ components:
       type: string
       description: 'Open set. BACKTEST: a model beat the best reference by 5 % or more; BASELINE_FALLBACK: the best reference is published; SIMPLE: too few periods for a backtest.'
       x-extensible-enum: [BACKTEST, BASELINE_FALLBACK, SIMPLE]
+    ForecastAccuracyIndicators:
+      type: object
+      description: Indicators over the latest evaluated periods of one series and one number of periods ahead.
+      required: [mae, coverage80, bias, mase, periods]
+      properties:
+        mae:
+          description: Mean absolute error in the series currency; `null` without evaluated periods.
+          oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }]
+        coverage80:
+          type: [string, 'null']
+          description: 'Percentage of actuals inside the 80 % interval, 2 decimals (for example `75.00`).'
+        bias:
+          description: Mean of expected minus actual (positive if it overestimates), in the series currency.
+          oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }]
+        mase:
+          type: [string, 'null']
+          description: Mean absolute error divided by that of the one-period naive forecast over the same periods, 4 decimals; `null` if there is no naive value or it never errs.
+        periods: { type: integer, minimum: 0 }
+    ForecastSeriesAccuracy:
+      description: Accuracy of a series at one period ahead (`ForecastSeries.accuracy`).
+      allOf:
+        - $ref: '#/components/schemas/ForecastAccuracyIndicators'
+        - type: object
+          required: [degraded]
+          properties:
+            degraded:
+              type: boolean
+              description: The scaled error is above 1.2 in each of the 3 latest evaluated periods (no notification).
+    ForecastAccuracySeries:
+      type: object
+      required: [scope, scopeRef, currency, byMonthsAhead, degraded]
+      properties:
+        scope: { $ref: '#/components/schemas/ForecastScope' }
+        scopeRef:
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        currency: { $ref: '#/components/schemas/CurrencyCode' }
+        byMonthsAhead:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ForecastAccuracyIndicators'
+              - type: object
+                required: [monthsAhead]
+                properties:
+                  monthsAhead: { type: integer, minimum: 1, maximum: 12 }
+        degraded: { type: boolean }
+    ForecastAccuracy:
+      type: object
+      required: [series]
+      properties:
+        series:
+          type: array
+          items: { $ref: '#/components/schemas/ForecastAccuracySeries' }
     ForecastSeries:
       allOf:
         - $ref: '#/components/schemas/ForecastSeriesSummary'
@@ -30098,6 +30180,9 @@ components:
             points:
               type: array
               items: { $ref: '#/components/schemas/ForecastPoint' }
+            accuracy:
+              description: Accuracy at one period ahead over the latest evaluated periods (add-forecast-accuracy); `null` until the series has evaluated periods.
+              oneOf: [{ $ref: '#/components/schemas/ForecastSeriesAccuracy' }, { type: 'null' }]
     LatestForecast:
       type: object
       required: [status, stale, lastAttempt, run, reportingCurrency, generatedAt, series, disclaimerKey]

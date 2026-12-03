@@ -9,3 +9,6 @@ export * from './anomaly-ports.js';
 export * from './detect-spending-anomalies.js';
 export * from './spending-anomaly-queries.js';
 export * from './backtest-spending-anomalies.js';
+export * from './evaluate-ended-periods.js';
+export * from './forecast-accuracy-queries.js';
+export * from './retention.js';

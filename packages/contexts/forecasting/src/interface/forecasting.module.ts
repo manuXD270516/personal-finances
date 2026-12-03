@@ -19,6 +19,7 @@ import { BacktestSpendingAnomalies } from '../application/backtest-spending-anom
 import { DetectSpendingAnomalies } from '../application/detect-spending-anomalies.js';
 import { ExecuteForecastRun } from '../application/execute-forecast-run.js';
 import { SpendingAnomalyQueries } from '../application/spending-anomaly-queries.js';
+import { ForecastAccuracyQueries } from '../application/forecast-accuracy-queries.js';
 import { ForecastQueries } from '../application/forecast-queries.js';
 import type {
   CategoriesPort,
@@ -49,6 +50,7 @@ import {
   PgAnomalyScanRepository,
 } from '../infrastructure/pg-anomalies.js';
 import {
+  PgEvaluationRepository,
   PgForecastOperations,
   PgForecastingUnitOfWork,
   PgMaintenance,
@@ -56,7 +58,12 @@ import {
   PgSeriesRepository,
   uuidV7Ids,
 } from '../infrastructure/pg-forecasting.js';
-import { FORECASTING_QUERIES, FORECASTING_REQUEST, ForecastingController } from './forecasting-http.js';
+import {
+  FORECASTING_ACCURACY,
+  FORECASTING_QUERIES,
+  FORECASTING_REQUEST,
+  ForecastingController,
+} from './forecasting-http.js';
 import { SPENDING_ANOMALY_QUERIES, SpendingAnomaliesController } from './spending-anomalies-http.js';
 
 export const DEFAULT_FORECASTING_SETTINGS: ForecastingSettings = {
@@ -68,6 +75,9 @@ export const DEFAULT_FORECASTING_SETTINGS: ForecastingSettings = {
   staleDays: 35,
   rateValidityWindowDays: 7,
   coherenceGapRatio: '0.05',
+  accuracyGraceDays: 5,
+  accuracyWindow: 12,
+  degradedMase: '1.2',
 };
 
 /** Ajustes por omisión de la detección de gastos atípicos (D473, D474): habilitada, 7 días, 15, 3.0, 8 y percentil 99.5 (D513). */
@@ -134,6 +144,8 @@ export interface ForecastingRuntimeOptions {
 export interface ForecastingRuntime {
   readonly request: RequestForecastRun;
   readonly queries: ForecastQueries;
+  /** Precisión frente al real (add-forecast-accuracy): `getForecastAccuracy` y la lectura del reporte 16 de REPORTING. */
+  readonly accuracy: ForecastAccuracyQueries;
   readonly schedule: ScheduleForecastRuns;
   readonly execute: ExecuteForecastRun;
   /** Gastos atípicos: paso diario de `forecasting.schedule`, lista, descarte y restauración. */
@@ -149,6 +161,7 @@ const NO_METRICS: ForecastMetrics = {
   observeDuration: () => undefined,
   failure: () => undefined,
   insufficient: () => undefined,
+  accuracy: () => undefined,
 };
 
 /** Composición de FORECAST sobre PostgreSQL y los contratos públicos de los demás contextos. */
@@ -158,6 +171,7 @@ export function createForecastingRuntime(options: ForecastingRuntimeOptions): Fo
     uow,
     runs: new PgRunRepository(),
     series: new PgSeriesRepository(),
+    evaluations: new PgEvaluationRepository(),
     operations: new PgForecastOperations(),
     maintenance: new PgMaintenance(uow),
     workspaces: options.workspaces,
@@ -210,6 +224,7 @@ export function createForecastingRuntime(options: ForecastingRuntimeOptions): Fo
   return {
     request: new RequestForecastRun(deps),
     queries: new ForecastQueries(deps),
+    accuracy: new ForecastAccuracyQueries(deps),
     schedule: new ScheduleForecastRuns(deps),
     execute: new ExecuteForecastRun(deps),
     anomalies: {
@@ -238,6 +253,7 @@ export function runForecastSchedule(
         workspaces: 0,
         created: 0,
         purged: 0,
+        evaluated: 0,
         failed: 0,
         errors: [],
       };
@@ -262,6 +278,7 @@ export function runForecastSchedule(
           workspaces: summary.workspaces,
           created: summary.created,
           purged: summary.purged,
+          evaluated: summary.evaluated,
         },
         'forecast runs scheduled',
       );
@@ -315,7 +332,7 @@ export function runForecastRunner(
 }
 
 export interface ForecastingModuleOptions {
-  readonly runtime: Pick<ForecastingRuntime, 'request' | 'queries' | 'anomalies'>;
+  readonly runtime: Pick<ForecastingRuntime, 'request' | 'queries' | 'accuracy' | 'anomalies'>;
   readonly conventions: ApiConventionsOptions;
 }
 
@@ -330,6 +347,7 @@ export class ForecastingModule {
         { provide: API_CONVENTIONS, useValue: options.conventions },
         { provide: FORECASTING_REQUEST, useValue: options.runtime.request },
         { provide: FORECASTING_QUERIES, useValue: options.runtime.queries },
+        { provide: FORECASTING_ACCURACY, useValue: options.runtime.accuracy },
         { provide: SPENDING_ANOMALY_QUERIES, useValue: options.runtime.anomalies.queries },
       ],
     };
@@ -343,6 +361,7 @@ export {
   ANOMALY_METRICS,
   FORECASTING_AUDIT_POLICY,
   FORECAST_ANOMALY_BACKTEST,
+  FORECAST_ACCURACY_QUERY,
   FORECAST_GENERATED_EVENT,
   FORECAST_RUNNER_JOB,
   FORECAST_SCHEDULE_JOB,

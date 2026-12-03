@@ -3,14 +3,14 @@ import type { CategoryCatalogQuery } from '@pf/classification/contracts';
 import type { ResolvedOccurrencesQuery, UpcomingPaymentsQuery } from '@pf/commitments/contracts';
 import type { LoanScheduleQuery } from '@pf/debt/contracts';
 import type { FxValuationPort } from '@pf/fx/contracts';
-import { ANOMALY_METRICS } from '@pf/forecasting/contracts';
+import { ACCURACY_METRICS, ANOMALY_METRICS } from '@pf/forecasting/contracts';
 import {
   MlForecastingServiceClient,
   type AnomalyRuntimeOptions,
   type ForecastingRuntimeOptions,
 } from '@pf/forecasting/interface/forecasting.module';
 import type { WorkspaceCalendarQuery } from '@pf/identity/contracts';
-import { otelCounters, otelHistograms } from '@pf/platform/otel';
+import { otelCounters, otelGauges, otelHistograms } from '@pf/platform/otel';
 import { dec } from '@pf/shared-kernel';
 import type { NotificationIntakePort } from '@pf/notifications/contracts';
 import type { ExpenseLineQuery, NominalFlowQuery } from '@pf/transactions/contracts';
@@ -24,6 +24,9 @@ export type ForecastingConfig = Partial<
     | 'FORECASTING_ANOMALIES_ENABLED'
     | 'FORECASTING_STALE_DAYS'
     | 'FORECASTING_COHERENCE_GAP_RATIO'
+    | 'FORECASTING_ACCURACY_GRACE_DAYS'
+    | 'FORECASTING_ACCURACY_WINDOW'
+    | 'FORECASTING_DEGRADED_MASE'
     | 'REPORTING_RATE_VALIDITY_WINDOW'
   >
 > &
@@ -69,6 +72,9 @@ export function forecastingSettingsFrom(
     staleDays: config.FORECASTING_STALE_DAYS ?? 35,
     rateValidityWindowDays,
     coherenceGapRatio: String(config.FORECASTING_COHERENCE_GAP_RATIO ?? 0.05),
+    accuracyGraceDays: config.FORECASTING_ACCURACY_GRACE_DAYS ?? 5,
+    accuracyWindow: config.FORECASTING_ACCURACY_WINDOW ?? 12,
+    degradedMase: String(config.FORECASTING_DEGRADED_MASE ?? 1.2),
   };
 }
 
@@ -85,11 +91,18 @@ export function forecastingServiceClient(config: ForecastingConfig): MlForecasti
 export function forecastingMetrics(): NonNullable<ForecastingRuntimeOptions['metrics']> {
   const counters = otelCounters('@pf/forecasting');
   const histograms = otelHistograms('@pf/forecasting');
+  const gauges = otelGauges('@pf/forecasting');
   return {
     observeDuration: (outcome, seconds) => histograms.record('pf.ml.forecast.duration', seconds, { outcome }),
     failure: (reason) => counters.increment('pf.ml.forecast.failures.total', { reason }),
     insufficient: (count) => {
       if (count > 0) counters.increment('pf.ml.forecast.insufficient_data.total', {}, count);
+    },
+    // Calidad frente al real (add-forecast-accuracy, NFR-OBS-009): promedio por tipo de serie, sin identificadores ni montos.
+    accuracy: ({ scopeType, mase, coverage80 }) => {
+      if (mase !== null) gauges.record(ACCURACY_METRICS.mase, mase, { scope_type: scopeType });
+      if (coverage80 !== null)
+        gauges.record(ACCURACY_METRICS.coverage80, coverage80, { scope_type: scopeType });
     },
   };
 }
