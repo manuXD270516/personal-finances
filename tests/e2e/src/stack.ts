@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { compose, composeContext, serviceStates } from '../../../scripts/stack/src/lib/compose.js';
 import { interpolateEnv, parseEnvLines } from '../../../scripts/stack/src/lib/dotenv.js';
 import { renderEnv } from '../../../scripts/stack/src/lib/env-template.js';
+import { waitForHostNetworkQuiet } from './host-network.js';
 import { portsFor, resolvePortPrefix } from './ports.js';
 
 /**
@@ -172,6 +173,39 @@ export async function setMlService(action: 'stop' | 'start'): Promise<void> {
   const result = await compose([...E2E_PROFILES], args, { mode: 'capture', env: processEnvFor(file) }, ctx);
   if (result.code !== 0)
     throw new Error(`docker compose ${action} ${ML_SERVICE} terminó con ${result.code}: ${result.stderr}`);
+  await settleAfterContainerChange();
+}
+
+/**
+ * Deja el stack como estaba antes de detener o arrancar un contenedor: la web (a través del proxy TLS) y Keycloak
+ * responden, y la red del host quedó quieta. Arrancar o detener un contenedor crea o borra un `veth` y Chromium (en el
+ * host) lo toma como un cambio de red: aborta con `net::ERR_NETWORK_CHANGED` las peticiones del primer test que sigue
+ * (docs/38 §5, `fx-conversion-costs`). Esperar a la quietud evita que ese aborto caiga dentro del siguiente test.
+ */
+export async function settleAfterContainerChange(): Promise<void> {
+  const base = readEnv();
+  const targets = [
+    `${base['WEB_PUBLIC_URL']}/api/bff/session`,
+    `${base['OIDC_PUBLIC_BASE_URL']}/realms/pfos/.well-known/openid-configuration`,
+  ];
+  const deadline = Date.now() + 60_000;
+  for (const url of targets) {
+    for (;;) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+        if (res.status < 500) break;
+      } catch {
+        // el proxy o el servicio aún no responden: se reintenta hasta el plazo
+      }
+      if (Date.now() > deadline) throw new Error(`el stack no responde tras el cambio de contenedor: ${url}`);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  const quiet = await waitForHostNetworkQuiet();
+  process.stderr.write(
+    `[e2e] red del host ${quiet.quiet ? 'quieta' : 'sin quietud (tope)'} tras ${quiet.waitedMs} ms (${quiet.changes} cambios)
+`,
+  );
 }
 
 /** Estado y salud (`healthy`, `exited`…) de los servicios del stack E2E, por nombre de servicio de Compose. */
