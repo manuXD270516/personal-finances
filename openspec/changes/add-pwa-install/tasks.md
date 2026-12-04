@@ -42,6 +42,7 @@ Spec nuevo `tests/e2e/specs/pwa.spec.ts` (decisión 8), con el TC-id al inicio d
 - [x] 7.4 Sin service worker tras recorrer Inicio, Transacciones, el alta y Mis preferencias; directivas de la CSP idénticas a la base; sin conexión, la recarga no muestra el gasto de 45.00 BOB: TC-PLATFORM-PWA-010, -011, -012
 - [x] 7.5 Cookie de sesión con su nombre y atributos tras iniciar sesión, y colores del manifiesto iguales a la superficie del tema claro: TC-PLATFORM-PWA-014, -015
 - [ ] 7.6 Suite E2E completa en verde dos veces con `PF_E2E_PROJECT=pfos-e2e-<nombre>`; actualizar el front matter de los TC automatizados (`automated_tests`, `status: automated`, `automation_status: automated`)
+  - Nota 2026-12-04: cuatro corridas completas locales (`PF_E2E_PROJECT=pfos-e2e-pwa`, prefijo de puertos 3). Los 10 tests de `pwa.spec.ts` (Chromium y WebKit) pasaron en las cuatro. La suite completa quedó en verde una vez (corrida 2: 242 pasados, 2 omitidos); las corridas 1, 3 y 4 fallaron solo por `transactions.spec.ts:175` en WebKit local (Windows) agotando el timeout de 300 s (en CI y en Chromium tarda segundos), ajeno a la PWA y sin tocar. Quedan pendientes las dos corridas verdes seguidas: las cubre el job `e2e` de CI del PR (Linux) o una repetición local. El front matter de los TC automatizados ya estaba actualizado (001..012, 014, 015, 017 `automated`; 013 y 016 `manual`/`ready`).
 - [ ] 7.7 Verificación manual en un Android (Chrome) y un iPhone (Safari) con el stack servido por HTTPS: instalar, abrir sin sesión, iniciar sesión y volver a Inicio, atajo «Registrar gasto» y barra en tema oscuro. Anotar dispositivo, versión y resultado en TC-PLATFORM-PWA-013 y -016 (quedan `manual`). Si no hay dispositivo antes de archivar, la tarea se cierra con la nota y el owner la prueba tras el despliegue N1
 
 ## 8. DOCUMENTATION
@@ -49,4 +50,5 @@ Spec nuevo `tests/e2e/specs/pwa.spec.ts` (decisión 8), con el TC-id al inicio d
 - [x] 8.1 docs/28 §11 al as-built: manifiesto, íconos, botón en Mis preferencias y sin service worker (D504)
 - [x] 8.2 Runbook del despliegue N1 (`docs/despliegue/`): instalar solo desde el dominio definitivo (M-34, pregunta 2 de docs/85)
 - [x] 8.3 Preguntas 2 y 3 de docs/85: aplicadas las recomendaciones (2: implementar sin depender del dominio, instalar solo desde el dominio de D452; 3: texto fijo para iPhone y iPad en Mis preferencias) por indicación de la sesión principal el 2026-11-27, anotado en docs/85. Siguen sin confirmación explícita del owner
-- [ ] 8.4 `pnpm spec:validate`, `pnpm traceability:check` y `pnpm format:check`; docs/38 y la fila 82 de docs/03 §7 con el estado del change
+- [x] 8.4 `pnpm spec:validate`, `pnpm traceability:check` y `pnpm format:check`; docs/38 y la fila 82 de docs/03 §7 con el estado del change
+  - Nota 2026-12-04: `pnpm spec:validate` (74 de 74), `pnpm traceability:check` (OK, 2049 TC, 10 advertencias previas) y `pnpm format:check` en verde; docs/38 y docs/03 §7 actualizados.
