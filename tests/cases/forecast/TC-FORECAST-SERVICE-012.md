@@ -27,7 +27,7 @@ input: {}
 steps:
   - "además registró un gasto de 20.000000 USDT en una fecha sin tasa USDT a BOB"
 expected_result:
-  - "el periodo 2026-10 sigue con 1448.00 BOB y su calidad de datos informa 1 flujo sin valorar"
+  - "el periodo 2026-09 sigue con 1448.00 BOB y su calidad de datos informa 1 flujo sin valorar"
 created: 2026-11-12
 updated: 2026-11-12
 ---
@@ -43,7 +43,7 @@ Verifica el scenario "Flujo sin tasa" del requirement "Series mensuales por peri
 ```gherkin
 Dado Workspace "W1 Personal Demo" con moneda de reporte BOB y TZ America/La_Paz
 Cuando además registró un gasto de 20.000000 USDT en una fecha sin tasa USDT a BOB
-Entonces el periodo 2026-10 sigue con 1448.00 BOB y su calidad de datos informa 1 flujo sin valorar
+Entonces el periodo 2026-09 sigue con 1448.00 BOB y su calidad de datos informa 1 flujo sin valorar
 ```
 
 ## Notas
