@@ -12,9 +12,10 @@ invariants: []
 priority: low
 type: domain
 level: domain
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/forecasts/forecast-accuracy.test.tsx
+status: automated
 regression_suite: false
 phase: 8
 tags: ["accuracy","drift"]

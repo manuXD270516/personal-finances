@@ -68,6 +68,7 @@ const nextPeriod = (period: string): string => {
 
 function Forecasts({ ctx }: { ctx: WorkspaceContext }) {
   const f = useFormat('Forecasts', ctx);
+  const accuracyF = useFormat('ForecastAccuracy', ctx);
   const search = useSearchParams();
   const [selection, setSelection] = useState(() =>
     selectionFromSearch(new URLSearchParams(search?.toString() ?? '')),
@@ -189,6 +190,7 @@ function Forecasts({ ctx }: { ctx: WorkspaceContext }) {
           selectedPeriod={knownPeriod}
           known={known}
           f={f}
+          accuracyF={accuracyF}
           canRun={ctx.canEdit}
           run={run}
           onSelect={onSelect}

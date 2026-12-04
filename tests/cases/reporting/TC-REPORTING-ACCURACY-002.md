@@ -12,9 +12,13 @@ invariants: []
 priority: medium
 type: api
 level: api
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - packages/contexts/reporting/src/application/forecast-vs-actual.queries.test.ts
+  - apps/api/test/api/forecast-accuracy.api.test.ts
+  - apps/web/src/ui/forecasts/forecast-accuracy.test.tsx
+  - tests/e2e/specs/forecast-accuracy.spec.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["reports","csv"]

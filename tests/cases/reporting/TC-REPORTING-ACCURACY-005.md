@@ -12,9 +12,11 @@ invariants: []
 priority: medium
 type: api
 level: api
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - apps/api/test/api/forecast-accuracy.api.test.ts
+  - tests/e2e/specs/forecast-accuracy.spec.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["catalog"]

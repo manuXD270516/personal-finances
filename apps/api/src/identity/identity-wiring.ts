@@ -788,6 +788,8 @@ export function financeRuntimes(input: {
           deferred.commitments?.subscriptionHistory.listEvents(query) ?? Promise.resolve([]),
       },
     },
+    // add-forecast-accuracy: el reporte 16 lee la evaluación de FORECAST (se compone después de REPORTING).
+    forecastAccuracy: () => deferred.forecasting?.accuracy,
     // La exportación de un reporte se audita sin su contenido: reporte, filtros (texto JSON) y cantidad de filas.
     reportAudit: {
       exported: async (entry) => {

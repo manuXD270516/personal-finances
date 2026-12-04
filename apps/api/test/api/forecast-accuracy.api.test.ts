@@ -404,6 +404,67 @@ describe('evaluación de la precisión (add-forecast-accuracy)', () => {
     expect(total(accuracy).byMonthsAhead[0].mae.amount).toBe(absDiff('1080.00', predicted));
   });
 
+  it('[TC-REPORTING-ACCURACY-001] el reporte 16 muestra real, esperado, intervalo y error de 2026-11 con los indicadores', async () => {
+    const reply = await get(s.viewer, '/reports/forecast-vs-actual');
+    const report = checked('getForecastVsActualReport', 200, reply);
+    expect(report).toMatchObject({
+      status: 'AVAILABLE',
+      scope: 'TOTAL_EXPENSE',
+      scopeRef: null,
+      currency: 'BOB',
+      monthsAhead: 1,
+      firstEvaluation: null,
+    });
+    const rows = report['rows'] as any[];
+    const row = rows.find((r) => r.period === '2026-11');
+    expect(row.actual).toEqual(bob('1080.00'));
+    expect(row.prediction).toEqual(bob(predicted));
+    expect(row.error).toEqual(bob(dec('1080.00').minus(dec(predicted)).toFixed(2)));
+    expect(row.absError.amount).toBe(absDiff('1080.00', predicted));
+    expect(typeof row.inInterval80).toBe('boolean');
+    expect(row.model.name).toBeTruthy();
+    expect(report['indicators']).toMatchObject({ periods: 1, degraded: false });
+    expect(report['indicators'].mae.amount).toBe(absDiff('1080.00', predicted));
+    expect(report['meta'].generatedAt).toMatch(/Z$/u);
+  });
+
+  it('[TC-REPORTING-ACCURACY-002] el reporte 16 se exporta en CSV con BOM, coma y punto decimal, una fila por periodo', async () => {
+    const reply = await get(s.viewer, '/reports/forecast-vs-actual?format=csv');
+    expect(reply.status, reply.text).toBe(200);
+    expect(reply.headers.get('content-type')).toContain('text/csv');
+    expect(reply.headers.get('content-disposition')).toContain('attachment');
+    const lines = reply.text
+      .replace(/^\uFEFF/u, '')
+      .trim()
+      .split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain('period');
+    expect(lines[1]).toMatch(/^2026-11,TOTAL_EXPENSE,/u);
+    expect(lines[1]).toContain('1080.00');
+  });
+
+  it('[TC-REPORTING-ACCURACY-005] el catálogo informa los 16 reportes disponibles, el 16 con su vista', async () => {
+    const reply = await get(s.viewer, '/reports/catalog');
+    const catalog = checked('getReportCatalog', 200, reply);
+    const reports = catalog['reports'] as any[];
+    expect(reports.filter((r) => r.status === 'AVAILABLE')).toHaveLength(16);
+    expect(reports[15]).toMatchObject({
+      reportId: 'FORECAST_VS_ACTUAL',
+      status: 'AVAILABLE',
+      endpoint: '/reports/forecast-vs-actual',
+      viewPath: '/reportes/pronostico-vs-real',
+      plannedIn: null,
+    });
+  });
+
+  it('[TC-REPORTING-ACCURACY-001] un alcance desconocido o monthsAhead fuera de 1 a 12 responden 400 INVALID_FILTER', async () => {
+    for (const query of ['scope=NOPE', 'monthsAhead=13', 'monthsAhead=0', 'from=2026-1']) {
+      const reply = await get(s.viewer, `/reports/forecast-vs-actual?${query}`);
+      expect(reply.status, `${query} ${reply.text}`).toBe(400);
+      expect(reply.body['code'] ?? reply.body['error']?.['code'], query).toBe('INVALID_FILTER');
+    }
+  });
+
   it('[TC-FORECAST-ACCURACY-004] la evaluación de un workspace no aparece en otro', async () => {
     const mine = checked('getForecastAccuracy', 200, await get(other.viewer, '/forecasts/accuracy'));
     const row = total(mine);
@@ -425,5 +486,20 @@ describe('evaluación de la precisión (add-forecast-accuracy)', () => {
     });
     checked('getForecastAccuracy', 200, reply);
     expect(reply.body['series']).toEqual([]);
+  });
+
+  it('[TC-REPORTING-ACCURACY-006] con la función deshabilitada el reporte 16 responde DISABLED sin cifras', async () => {
+    const owner = await user(`kc-fc-acc-off2-${randomUUID()}`, disabledUrl);
+    const reply = await call(
+      disabledUrl,
+      'GET',
+      `/api/v1/workspaces/${owner.ws}/reports/forecast-vs-actual`,
+      {
+        token: owner.token,
+      },
+    );
+    const report = checked('getForecastVsActualReport', 200, reply);
+    expect(report).toMatchObject({ status: 'DISABLED', rows: [], firstEvaluation: null });
+    expect(report['indicators']).toMatchObject({ mae: null, periods: 0 });
   });
 });

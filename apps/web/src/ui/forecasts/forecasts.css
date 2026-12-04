@@ -260,3 +260,35 @@
   border-top: 1px solid var(--pf-border);
   padding-top: var(--pf-space-3);
 }
+
+/* Reporte 16 (add-forecast-accuracy): el real va en línea continua oscura con rombos; el esperado conserva su trazo. */
+.pf-fcc-actual {
+  stroke: var(--pf-fg);
+  stroke-width: 2;
+  fill: none;
+}
+.pf-fcc-actual-dot {
+  fill: var(--pf-fg);
+  stroke: var(--pf-bg);
+  stroke-width: 1;
+}
+.pf-fcc-swatch[data-kind='actual'] {
+  height: 0;
+  border: 0;
+  border-top: 2px solid var(--pf-fg);
+  background: none;
+}
+.pf-fc-indicators {
+  display: grid;
+  gap: var(--pf-space-1);
+}
+.pf-fc-headline-metric {
+  font-size: var(--pf-text-lg);
+  font-weight: 600;
+}
+.pf-fc-more summary {
+  cursor: pointer;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+}

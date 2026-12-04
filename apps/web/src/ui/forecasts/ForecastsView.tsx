@@ -1,5 +1,7 @@
 import { formatInstant, formatLocalDate } from '../dashboard/format';
 import type { FormatContext } from '../dashboard/types';
+import { AccuracyIndicators } from './AccuracyIndicators';
+import { FORECAST_VS_ACTUAL_PATH } from './accuracy-logic';
 import { ForecastChart } from './ForecastChart';
 import {
   FORECAST_HORIZONS,
@@ -35,6 +37,8 @@ export interface ForecastsViewProps {
   readonly known: ForecastKnownItems | undefined;
   /** Textos del namespace `Forecasts` y formato del workspace. */
   readonly f: FormatContext;
+  /** Textos del namespace `ForecastAccuracy` (indicadores de precisión, add-forecast-accuracy); sin él no se muestran. */
+  readonly accuracyF?: FormatContext;
   /** Solo OWNER y EDITOR piden una corrida (la API decide; la UI oculta el botón). */
   readonly canRun: boolean;
   /** Estado de la solicitud de corrida en la UI. */
@@ -323,8 +327,20 @@ function ServiceStatus({ latest, f }: { latest: LatestForecast; f: FormatContext
 
 /** Vista de pronósticos (`/pronosticos`; add-expense-forecasts, tareas 7.1 y 7.2). Presentacional: los datos los lee la página. */
 export function ForecastsView(props: ForecastsViewProps) {
-  const { latest, selection, selectedPeriod, known, f, canRun, run, onSelect, onSelectPeriod, onRun, href } =
-    props;
+  const {
+    latest,
+    selection,
+    selectedPeriod,
+    known,
+    f,
+    accuracyF,
+    canRun,
+    run,
+    onSelect,
+    onSelectPeriod,
+    onRun,
+    href,
+  } = props;
   const { locale, timeZone } = f;
   const selected = pickSeries(latest.series, selection.series);
   const points = selected ? pointsUpTo(selected, selection.horizon) : [];
@@ -430,6 +446,23 @@ export function ForecastsView(props: ForecastsViewProps) {
               ) : null}
               <ReadinessNotices series={selected} f={f} href={href} />
               {point ? <Headline point={point} f={f} /> : null}
+              {accuracyF && selected.accuracy && selected.accuracy.periods > 0 ? (
+                <section
+                  className="pf-fc-card"
+                  aria-labelledby="forecast-accuracy-title"
+                  data-testid="forecast-accuracy-card"
+                >
+                  <h3 id="forecast-accuracy-title">
+                    {accuracyF.t('indicators.title', { name: seriesLabel(selected, f) })}
+                  </h3>
+                  <AccuracyIndicators accuracy={selected.accuracy} f={accuracyF} />
+                  <p>
+                    <a href={href(FORECAST_VS_ACTUAL_PATH)} data-testid="forecast-accuracy-link">
+                      {accuracyF.t('seeReport')}
+                    </a>
+                  </p>
+                </section>
+              ) : null}
               {gaps.length > 0 ? (
                 <p className="pf-fc-notice" role="status" data-testid="forecast-coherence">
                   {f.t('coherence', {

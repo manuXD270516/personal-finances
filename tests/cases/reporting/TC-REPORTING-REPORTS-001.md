@@ -1,6 +1,6 @@
 ---
 id: TC-REPORTING-REPORTS-001
-title: "El catálogo lista los 16 reportes con su estado y el pronóstico vs real queda planificado sin cifras"
+title: "El catálogo lista los 16 reportes con su estado y los 16 figuran disponibles"
 spec: reporting/financial-reports
 related_specs: []
 requirement: "Catálogo de reportes con su disponibilidad"
@@ -29,14 +29,13 @@ steps:
   - "GET W/reports/catalog como VIEWER"
 expected_result:
   - "16 entradas numeradas del 1 al 16"
-  - "Los reportes 1, 2, 3, 7, 8 y 15 con estado AVAILABLE"
-  - "El reporte 16 con estado PLANNED y fase 8, sin cifras"
-  - "El reporte 13 con estado PARTIAL y el enlace a la vista de costo de conversiones"
+  - "Los 16 reportes con estado AVAILABLE"
+  - "El reporte 16 con fase 8, endpoint y vista /reportes/pronostico-vs-real, sin fecha planificada"
 created: 2026-11-04
 updated: 2026-11-05
 ---
 
-# TC-REPORTING-REPORTS-001 — El catálogo lista los 16 reportes con su estado y el pronóstico vs real queda planificado sin cifras
+# TC-REPORTING-REPORTS-001 — El catálogo lista los 16 reportes con su estado y los 16 figuran disponibles
 
 ## Intención
 
@@ -48,7 +47,7 @@ FR-REPORTING-001/008: el catálogo nunca muestra cifras inventadas para reportes
 Dado un workspace con datos
 Cuando un miembro consulta el catálogo de reportes
 Entonces recibe 16 reportes con su estado
-  Y "Pronóstico vs real" figura planificado para Phase 8 sin cifras
+  Y "Pronóstico vs real" figura disponible (Phase 8) con su endpoint y su vista
 ```
 
 ## Notas

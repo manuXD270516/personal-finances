@@ -7417,6 +7417,61 @@
       "gap": "Uma lacuna de períodos sem movimentos encurtou o histórico usado."
     }
   },
+  "ForecastAccuracy": {
+    "title": "Previsão vs real",
+    "subtitle": "O que se esperava em cada período em relação ao que aconteceu, com o erro e se o real ficou dentro da faixa provável.",
+    "back": "Voltar ao catálogo de relatórios",
+    "loading": "Carregando o relatório…",
+    "generated": "Gerado em {at}",
+    "export": "Exportar CSV",
+    "seeReport": "Ver o relatório de previsão vs real",
+    "disclaimer": "As previsões são estimativas estatísticas e não constituem aconselhamento financeiro.",
+    "controls": {
+      "series": "Série",
+      "horizon": "Períodos à frente",
+      "periods": "{n, plural, one {# período} other {# períodos}}"
+    },
+    "status": {
+      "disabled": "As previsões não estão habilitadas nesta instalação: não há valores para mostrar.",
+      "noForecast": "Ainda não há uma previsão para avaliar.",
+      "first": "Ainda não há períodos avaliados. O primeiro será {period}, a partir de {date}."
+    },
+    "indicators": {
+      "title": "Quão bem acertou a previsão de {name}",
+      "mae": "Erro em média {amount}",
+      "coverage": "{pct} % dos reais ficaram dentro da faixa provável de 80 %.",
+      "periods": "Calculado sobre {count, plural, one {# período avaliado} other {# períodos avaliados}}.",
+      "few": "Com menos de 3 períodos avaliados os valores são apenas indicativos.",
+      "degraded": "A precisão desta previsão caiu: nos 3 últimos períodos o erro foi maior que o do método ingênuo. Use com cautela.",
+      "more": "Mais detalhes",
+      "bias": "Viés: {amount}",
+      "biasOver": "(a previsão tende a superestimar)",
+      "biasUnder": "(a previsão tende a subestimar)",
+      "mase": "Erro em relação ao método ingênuo (MASE): {value}",
+      "maseNone": "Erro em relação ao método ingênuo (MASE): indisponível"
+    },
+    "chart": {
+      "heading": "Real e esperado por período",
+      "title": "Previsão vs real de {name}",
+      "description": "Real e esperado por período, com a faixa provável de 80 %.",
+      "actual": "Real",
+      "expected": "Esperado",
+      "band": "Faixa provável (80 %)"
+    },
+    "table": {
+      "caption": "Previsão e real de {name} por período",
+      "period": "Período",
+      "actual": "Real",
+      "expected": "Esperado",
+      "range": "Faixa provável (80 %)",
+      "error": "Erro (real − esperado)",
+      "inside": "Dentro da faixa",
+      "yes": "Sim",
+      "no": "Não",
+      "detail": "Detalhe",
+      "open": "Ver as despesas de {period}"
+    }
+  },
   "CategorySuggestions": {
     "level": {
       "HIGH": "alta",

@@ -166,6 +166,7 @@ Rate = conteo del histograma; Errors = status ≥ 500 (4xx contabilizados aparte
 | `pf.ml.forecast.failures.total` | Counter | `reason` (timeout/unavailable/invalid_output) |
 | `pf.ml.forecast.insufficient_data.total` | Counter | |
 | `pf.ml.forecast.mase` | Gauge | `scope_type` (total/category/account), agregado sin ids |
+| `pf.ml.forecast.coverage80` | Gauge | `scope_type` (total/income/group/category/liquid), cobertura del 80 % promedio entre series y workspaces (`add-forecast-accuracy`; el MASE usa las mismas etiquetas) |
 | `pf.auth.login_failures.total` | Counter | `reason` |
 | `pf.audit.write_failures.total` | Counter | **Debe ser 0** |
 | `pf.authz.denied` | Counter | `code` (`INSUFFICIENT_ROLE`/`WORKSPACE_ACCESS_DENIED`; Prometheus: `pf_authz_denied_total`). Cada rechazo de autorización, se audite o no (nunca usuario ni workspace) |

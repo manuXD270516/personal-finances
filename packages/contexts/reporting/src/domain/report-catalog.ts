@@ -32,28 +32,25 @@ export interface CatalogEntry {
   readonly viewPath: string | null;
 }
 
-const available = (reportId: ReportId, number: number, endpoint: string): CatalogEntry => ({
+const available = (
+  reportId: ReportId,
+  number: number,
+  endpoint: string,
+  phase = 7,
+  viewPath: string | null = null,
+): CatalogEntry => ({
   reportId,
   number,
   status: 'AVAILABLE',
-  phase: 7,
+  phase,
   plannedIn: null,
   endpoint,
-  viewPath: null,
-});
-const planned = (reportId: ReportId, number: number, phase: number, plannedIn: string): CatalogEntry => ({
-  reportId,
-  number,
-  status: 'PLANNED',
-  phase,
-  plannedIn,
-  endpoint: null,
-  viewPath: null,
+  viewPath,
 });
 
 /**
- * Catálogo estático de los 16 reportes (design decisión 14). Con `add-financial-reports-extended` quedan disponibles
- * 15; el pronóstico vs real, Phase 8, sigue planificado. Un reporte planificado nunca muestra cifras.
+ * Catálogo estático de los 16 reportes (design decisión 14). Con `add-financial-reports-extended` quedaron disponibles
+ * 15 y con `add-forecast-accuracy` (Phase 8) el pronóstico vs real: 16 de 16. Un reporte planificado nunca muestra cifras.
  */
 export const REPORT_CATALOG: readonly CatalogEntry[] = [
   available('INCOME_EXPENSES', 1, '/reports/income-expenses'),
@@ -71,7 +68,7 @@ export const REPORT_CATALOG: readonly CatalogEntry[] = [
   available('FX_CONVERSIONS', 13, '/reports/conversions'),
   available('FEES', 14, '/reports/fees'),
   available('ACCOUNT_BALANCE_HISTORY', 15, '/reports/accounts/{accountId}/balance-history'),
-  planned('FORECAST_VS_ACTUAL', 16, 8, 'phase-8'),
+  available('FORECAST_VS_ACTUAL', 16, '/reports/forecast-vs-actual', 8, '/reportes/pronostico-vs-real'),
 ];
 
 /** Los identificadores de reporte con métrica de duración (`reporting_report_duration_seconds{report}`). */
