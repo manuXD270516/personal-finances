@@ -7417,6 +7417,61 @@
       "gap": "Un hueco de periodos sin movimientos acortó la historia usada."
     }
   },
+  "ForecastAccuracy": {
+    "title": "Pronóstico vs real",
+    "subtitle": "Lo que se esperaba cada periodo frente a lo que pasó, con el error y si el real cayó dentro del rango probable.",
+    "back": "Volver al catálogo de reportes",
+    "loading": "Cargando el reporte…",
+    "generated": "Generado el {at}",
+    "export": "Exportar CSV",
+    "seeReport": "Ver el reporte de pronóstico vs real",
+    "disclaimer": "Los pronósticos son estimaciones estadísticas y no constituyen asesoría financiera.",
+    "controls": {
+      "series": "Serie",
+      "horizon": "Periodos hacia adelante",
+      "periods": "{n, plural, one {# periodo} other {# periodos}}"
+    },
+    "status": {
+      "disabled": "Los pronósticos no están habilitados en esta instalación: no hay cifras que mostrar.",
+      "noForecast": "Todavía no hay un pronóstico que evaluar.",
+      "first": "Todavía no hay periodos evaluados. El primero será {period}, a partir del {date}."
+    },
+    "indicators": {
+      "title": "Qué tan bien acertó el pronóstico de {name}",
+      "mae": "Me equivoco en promedio {amount}",
+      "coverage": "El {pct} % de los reales cayó dentro del rango probable del 80 %.",
+      "periods": "Calculado sobre {count, plural, one {# periodo evaluado} other {# periodos evaluados}}.",
+      "few": "Con menos de 3 periodos evaluados las cifras son orientativas.",
+      "degraded": "La precisión de este pronóstico bajó: en los 3 últimos periodos el error fue mayor que el del método ingenuo. Úsalo con cautela.",
+      "more": "Más detalle",
+      "bias": "Sesgo: {amount}",
+      "biasOver": "(el pronóstico tiende a sobrestimar)",
+      "biasUnder": "(el pronóstico tiende a subestimar)",
+      "mase": "Error frente al método ingenuo (MASE): {value}",
+      "maseNone": "Error frente al método ingenuo (MASE): no disponible"
+    },
+    "chart": {
+      "heading": "Real y esperado por periodo",
+      "title": "Pronóstico vs real de {name}",
+      "description": "Real y esperado por periodo, con el rango probable del 80 %.",
+      "actual": "Real",
+      "expected": "Esperado",
+      "band": "Rango probable (80 %)"
+    },
+    "table": {
+      "caption": "Pronóstico y real de {name} por periodo",
+      "period": "Periodo",
+      "actual": "Real",
+      "expected": "Esperado",
+      "range": "Rango probable (80 %)",
+      "error": "Error (real − esperado)",
+      "inside": "Dentro del rango",
+      "yes": "Sí",
+      "no": "No",
+      "detail": "Detalle",
+      "open": "Ver los gastos de {period}"
+    }
+  },
   "CategorySuggestions": {
     "level": {
       "HIGH": "alta",

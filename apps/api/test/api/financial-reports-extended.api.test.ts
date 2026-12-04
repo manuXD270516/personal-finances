@@ -345,15 +345,21 @@ afterAll(async () => {
 });
 
 describe('catálogo y reportes ampliados por HTTP (reporting/financial-reports)', () => {
-  it('[TC-REPORTING-REPORTS-048] el catálogo informa 15 reportes disponibles con su endpoint y el pronóstico planificado para Phase 8', async () => {
+  it('[TC-REPORTING-REPORTS-048] el catálogo informa los 16 reportes disponibles con su endpoint, incluido el pronóstico vs real', async () => {
     const r = await get(viewer, '/reports/catalog');
     validate('getReportCatalog', r);
     const reports = r.body['reports'] as { number: number; status: string; endpoint: string | null }[];
     expect(reports.filter((x) => x.status === 'AVAILABLE').map((x) => x.number)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
     ]);
     expect(reports[3]?.endpoint).toBe('/reports/expenses/by-tag');
-    expect(reports[15]).toMatchObject({ status: 'PLANNED', phase: 8 });
+    expect(reports[15]).toMatchObject({
+      status: 'AVAILABLE',
+      phase: 8,
+      endpoint: '/reports/forecast-vs-actual',
+      viewPath: '/reportes/pronostico-vs-real',
+      plannedIn: null,
+    });
   });
 
   it('[TC-REPORTING-REPORTS-039] gastos por etiqueta: Viaje Cusco 1000.00 y Trabajo 800.00 con aviso de no aditividad; con todas, 800.00', async () => {

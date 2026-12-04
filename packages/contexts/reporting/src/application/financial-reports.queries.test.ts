@@ -769,13 +769,16 @@ describe('GetNetWorthReport', () => {
 });
 
 describe('Catálogo', () => {
-  it('[TC-REPORTING-REPORTS-001] lista 16 reportes: con los ampliados quedan 15 disponibles y el pronóstico planificado', () => {
+  it('[TC-REPORTING-REPORTS-001] lista 16 reportes: con el pronóstico vs real quedan los 16 disponibles', () => {
     const { reports } = q.getCatalog();
     expect(reports).toHaveLength(16);
-    expect(reports.filter((r) => r.status === 'AVAILABLE')).toHaveLength(15);
+    expect(reports.filter((r) => r.status === 'AVAILABLE')).toHaveLength(16);
     expect(reports.find((r) => r.reportId === 'FORECAST_VS_ACTUAL')).toMatchObject({
-      status: 'PLANNED',
+      status: 'AVAILABLE',
       phase: 8,
+      plannedIn: null,
+      endpoint: '/reports/forecast-vs-actual',
+      viewPath: '/reportes/pronostico-vs-real',
     });
   });
 });

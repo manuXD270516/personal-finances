@@ -35,7 +35,9 @@ import {
   type SpendableSettingsAuditPort,
 } from '../application/spendable-settings.use-cases.js';
 import { NetWorthAtQueries, PeriodFlowsQueries } from '../application/closing-figures.queries.js';
+import type { ForecastAccuracyQuery } from '@pf/forecasting/contracts';
 import { ConversionCostQueries } from '../application/conversion-cost.queries.js';
+import { ForecastVsActualQueries } from '../application/forecast-vs-actual.queries.js';
 import { NetWorthHistoryQueries } from '../application/net-worth-history.queries.js';
 import { FinancialReportsService } from '../application/financial-reports.exports.js';
 import { SavedReportViewsService } from '../application/saved-report-views.js';
@@ -103,6 +105,7 @@ import {
   BUDGET_RISK_QUERIES,
   CASH_FLOW_QUERIES,
   CONVERSION_COST_QUERIES,
+  FORECAST_VS_ACTUAL_QUERIES,
   NET_WORTH_HISTORY_QUERIES,
   REPORT_SUMMARY_QUERIES,
   ReportingController,
@@ -194,6 +197,11 @@ export interface ReportingRuntimeOptions {
   readonly reconciliationMarks: ReconciliationMarksPort;
   /** Auditoría de las exportaciones (`reporting.report.exported`); opcional en pruebas. */
   readonly reportAudit?: ReportAuditPort;
+  /**
+   * Evaluación de pronósticos (add-forecast-accuracy, reporte 16): `ForecastAccuracyQuery` de FORECAST con resolución
+   * tardía (FORECAST se compone después de REPORTING); sin él el reporte responde `DISABLED`.
+   */
+  readonly forecastAccuracy?: () => ForecastAccuracyQuery | undefined;
   /** Riesgo de exceder un presupuesto (add-budget-overrun-risk); sin él, el resumen trae `budgetRisk: null` y la consulta responde `DISABLED`. */
   readonly budgetRisk?: ReportingBudgetRiskOptions;
   /**
@@ -230,6 +238,8 @@ export interface ReportingRuntime {
   readonly history: NetWorthHistoryQueries;
   /** Análisis de costo de conversiones y su CSV (`GET /reports/conversion-costs[/export]`, add-conversion-cost-analysis). */
   readonly conversionCosts: ConversionCostQueries;
+  /** Reporte 16 «Pronóstico vs real» (`GET /reports/forecast-vs-actual`, add-forecast-accuracy). */
+  readonly forecastVsActual: ForecastVsActualQueries;
   /** Próximos pagos, comprometido del periodo, saldo proyectado y pagos sorpresa (add-upcoming-payments). */
   readonly upcoming: UpcomingPaymentsQueries;
   /** Detalle del disponible para gastar (`GET /reports/spendable`, add-spendable-amount). */
@@ -316,6 +326,12 @@ export function createReportingRuntime(options: ReportingRuntimeOptions): Report
     clock: options.clock,
     rateValidityWindowDays,
   });
+  const forecastVsActual = new ForecastVsActualQueries({
+    uow: deps.uow,
+    accuracy: options.forecastAccuracy ?? (() => undefined),
+    ...(options.reportAudit ? { audit: options.reportAudit } : {}),
+    clock: options.clock,
+  });
   const reportDeps: FinancialReportsDeps = {
     uow: deps.uow,
     workspaces: options.workspaces,
@@ -368,6 +384,7 @@ export function createReportingRuntime(options: ReportingRuntimeOptions): Report
     periodFlows: new PeriodFlowsQueries(deps),
     netWorth: new NetWorthAtQueries(deps),
     conversionCosts,
+    forecastVsActual,
   };
 }
 
@@ -409,6 +426,7 @@ export class ReportingModule {
         { provide: BUDGET_RISK_QUERIES, useValue: options.runtime.budgetRisk },
         { provide: SPENDABLE_SETTINGS_SERVICE, useValue: options.runtime.spendableSettings },
         { provide: CONVERSION_COST_QUERIES, useValue: options.runtime.conversionCosts },
+        { provide: FORECAST_VS_ACTUAL_QUERIES, useValue: options.runtime.forecastVsActual },
         { provide: FINANCIAL_REPORTS, useValue: options.runtime.reports },
         { provide: SAVED_REPORT_VIEWS, useValue: options.runtime.savedViews },
       ],

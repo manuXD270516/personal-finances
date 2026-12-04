@@ -1,6 +1,6 @@
 ---
 id: TC-REPORTING-REPORTS-048
-title: "Con los reportes ampliados el catálogo informa 15 disponibles y el pronóstico vs real planificado"
+title: "Con el pronóstico vs real el catálogo informa los 16 reportes disponibles"
 spec: reporting/financial-reports
 related_specs: []
 requirement: "Reportes ampliados en el catálogo"
@@ -27,13 +27,13 @@ input: {}
 steps:
   - "GET W/reports/catalog"
 expected_result:
-  - "15 reportes AVAILABLE"
-  - "\"Pronóstico vs real\" PLANNED para Phase 8"
+  - "16 reportes AVAILABLE"
+  - "\"Pronóstico vs real\" AVAILABLE con endpoint y viewPath, plannedIn null; ninguno queda planificado"
 created: 2026-11-04
 updated: 2026-11-05
 ---
 
-# TC-REPORTING-REPORTS-048 — Con los reportes ampliados el catálogo informa 15 disponibles y el pronóstico vs real planificado
+# TC-REPORTING-REPORTS-048 — Con el pronóstico vs real el catálogo informa los 16 reportes disponibles
 
 ## Intención
 
@@ -44,7 +44,7 @@ Catálogo completo de Phase 7 (docs/24 §5.7).
 ```gherkin
 Dado los reportes ampliados desplegados
 Cuando se consulta el catálogo
-Entonces 15 reportes están disponibles y el 16 planificado
+Entonces los 16 reportes están disponibles y ninguno queda planificado
 ```
 
 ## Notas

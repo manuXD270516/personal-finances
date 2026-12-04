@@ -7,11 +7,13 @@ import {
   type ApiRequest,
   type ApiResponse,
 } from '@pf/platform/nest';
+import type { ForecastScopeDto } from '@pf/forecasting/contracts';
 import type { CompareMode } from '../domain/index.js';
 import type { BudgetRiskQueries } from '../application/budget-risk.queries.js';
 import type { CashFlowCalendarQueries } from '../application/cash-flow-calendar.queries.js';
 import type { SpendableSettingsService } from '../application/spendable-settings.use-cases.js';
 import type { ConversionCostQueries } from '../application/conversion-cost.queries.js';
+import type { ForecastVsActualQueries } from '../application/forecast-vs-actual.queries.js';
 import type { NetWorthHistoryQueries } from '../application/net-worth-history.queries.js';
 import type { ReportSummaryQueries } from '../application/report-summary.queries.js';
 import type { SpendableQueries } from '../application/spendable.queries.js';
@@ -21,6 +23,7 @@ import type {
   CashFlowCalendarDto,
   ConversionCostAnalysisDto,
   ConversionCostGroupingDto,
+  ForecastVsActualReportDto,
   NetWorthHistoryDto,
   ReportSummaryDto,
   SpendableDto,
@@ -34,6 +37,7 @@ export const NET_WORTH_HISTORY_QUERIES = Symbol('NET_WORTH_HISTORY_QUERIES');
 export const UPCOMING_PAYMENTS_QUERIES = Symbol('UPCOMING_PAYMENTS_QUERIES');
 export const SPENDABLE_QUERIES = Symbol('SPENDABLE_QUERIES');
 export const CONVERSION_COST_QUERIES = Symbol('CONVERSION_COST_QUERIES');
+export const FORECAST_VS_ACTUAL_QUERIES = Symbol('FORECAST_VS_ACTUAL_QUERIES');
 export const CASH_FLOW_QUERIES = Symbol('CASH_FLOW_QUERIES');
 export const SPENDABLE_SETTINGS_SERVICE = Symbol('SPENDABLE_SETTINGS_SERVICE');
 export const BUDGET_RISK_QUERIES = Symbol('BUDGET_RISK_QUERIES');
@@ -134,6 +138,7 @@ export class ReportingController {
     @Inject(CASH_FLOW_QUERIES) private readonly cashFlow: CashFlowCalendarQueries,
     @Inject(SPENDABLE_SETTINGS_SERVICE) private readonly spendableSettings: SpendableSettingsService,
     @Inject(BUDGET_RISK_QUERIES) private readonly budgetRisk: BudgetRiskQueries,
+    @Inject(FORECAST_VS_ACTUAL_QUERIES) private readonly forecastVsActual: ForecastVsActualQueries,
   ) {}
 
   @Get('workspaces/:workspaceId/reports/summary')
@@ -360,6 +365,41 @@ export class ReportingController {
     res.setHeader('cache-control', 'no-store');
     res.setHeader('x-content-type-options', 'nosniff');
     return new StreamableFile(file.body, { length: file.body.byteLength });
+  }
+
+  /**
+   * `GET /api/v1/workspaces/{workspaceId}/reports/forecast-vs-actual` (`getForecastVsActualReport`, VIEWER): reporte 16,
+   * pronóstico vs real por periodo con sus indicadores (add-forecast-accuracy, FR-REPORTING-008). Con `format=csv` entrega
+   * el CSV auditado (D365, D366; cuota `costly`). Solo lectura.
+   */
+  @Get('workspaces/:workspaceId/reports/forecast-vs-actual')
+  async getForecastVsActualReport(
+    @Req() req: ApiRequest,
+    @Param('workspaceId') workspaceId: string,
+    @ValidatedQuery() query: Json,
+    @Res({ passthrough: true }) res: ApiResponse,
+  ): Promise<ForecastVsActualReportDto | StreamableFile> {
+    const monthsAhead = int(query, 'monthsAhead');
+    const params = {
+      userId: principalOf(req)?.userId ?? null,
+      workspaceId,
+      ...(str(query, 'scope') ? { scope: str(query, 'scope') as ForecastScopeDto } : {}),
+      ...(str(query, 'scopeRef') ? { scopeRef: str(query, 'scopeRef') as string } : {}),
+      ...(str(query, 'currency') ? { currency: str(query, 'currency') as string } : {}),
+      ...(monthsAhead !== undefined ? { monthsAhead } : {}),
+      ...(str(query, 'from') ? { from: str(query, 'from') as string } : {}),
+      ...(str(query, 'to') ? { to: str(query, 'to') as string } : {}),
+    };
+    if (str(query, 'format') === 'csv') {
+      const file = await this.forecastVsActual.exportCsv(params);
+      res.setHeader('content-type', file.contentType);
+      res.setHeader('content-disposition', `attachment; filename="${file.fileName}"`);
+      res.setHeader('cache-control', 'no-store');
+      res.setHeader('x-content-type-options', 'nosniff');
+      return new StreamableFile(file.body, { length: file.body.byteLength });
+    }
+    res.setHeader('cache-control', 'private, no-cache');
+    return this.forecastVsActual.get(params);
   }
 
   /** `GET /api/v1/workspaces/{workspaceId}/reports/surprise-payments` (`getSurprisePayments`, VIEWER, SM-07). */

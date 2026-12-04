@@ -17,7 +17,7 @@
 
 - [x] 3.1 `EvaluateEndedPeriods` dentro de `forecasting.schedule`, solo con `FORECASTING_ENABLED` (gracia, reevaluación de los 3 últimos periodos terminados si cambió el real, periodo sin registros omitido, corridas conservadas as-built y la más tardía ante dos para el mismo punto, retención de 24 meses): TC-FORECAST-ACCURACY-004..006, -009, -010 *(D440)* *(2026-12-03: `EvaluateEndedPeriods` dentro de `ScheduleForecastRuns.run` tras la purga, solo con `FORECASTING_ENABLED`; retención compartida en `retention.ts`; TC-FORECAST-ACCURACY-004..006 y -009, -010 en `forecast-accuracy.test.ts`; las evaluaciones se purgan a los 24 meses)*
 - [x] 3.2 `ForecastAccuracyQuery` y `GetForecastAccuracy`; `ForecastSeries.accuracy`: TC-FORECAST-ACCURACY-003, -007 *(D439 y D441)* *(2026-12-03: `ForecastAccuracyQueries` (`listEvaluations`, `indicators`) y `ForecastSeries.accuracy` en `getLatest`; el contrato `ForecastAccuracyQuery` queda en `@pf/forecasting/contracts` para el reporte 16; TC-FORECAST-ACCURACY-003 y -007 a nivel de aplicación)*
-- [ ] 3.3 REPORTING: reporte 16 (filas, indicadores, `NO_EVALUATIONS` con el primer periodo o sin corridas completadas, `DISABLED`), CSV auditado y drill-down; catálogo 16 de 16 y actualización de TC-REPORTING-REPORTS-001 y -048 (16 disponibles): TC-REPORTING-ACCURACY-001..007
+- [x] 3.3 REPORTING: reporte 16 (filas, indicadores, `NO_EVALUATIONS` con el primer periodo o sin corridas completadas, `DISABLED`), CSV auditado y drill-down; catálogo 16 de 16 y actualización de TC-REPORTING-REPORTS-001 y -048 (16 disponibles): TC-REPORTING-ACCURACY-001..007 *(2026-12-03, segundo PR: `ForecastVsActualQueries` (`get` y `exportCsv` con auditoría sin contenido) lee `ForecastAccuracyQuery` con resolución tardía; `GET /reports/forecast-vs-actual` con `format=csv`; catálogo 16 de 16 con `viewPath` `/reportes/pronostico-vs-real`; TC-REPORTING-ACCURACY-001, -002, -004..007 automatizados y TC-REPORTING-REPORTS-001 y -048 actualizados. El drill-down (TC-REPORTING-ACCURACY-003) es un enlace de la vista y queda en 6.1)*
 
 ## 4. INFRASTRUCTURE
 
@@ -27,20 +27,20 @@
 
 ## 5. API
 
-- [ ] 5.1 `getForecastVsActualReport`, `getForecastAccuracy` y `ForecastSeries.accuracy` en el contrato (aditivo; Spectral y Redocly sin errores; `pnpm contract:breaking` limpio): TC-REPORTING-ACCURACY-001, -002, -004 *(2026-12-03, primer PR: `getForecastAccuracy` y `ForecastSeries.accuracy` hechos y validados con oasdiff, Spectral y Redocly; queda `getForecastVsActualReport`, del segundo PR)*
+- [x] 5.1 `getForecastVsActualReport`, `getForecastAccuracy` y `ForecastSeries.accuracy` en el contrato (aditivo; Spectral y Redocly sin errores; `pnpm contract:breaking` limpio): TC-REPORTING-ACCURACY-001, -002, -004 *(2026-12-03, primer PR: `getForecastAccuracy` y `ForecastSeries.accuracy` hechos y validados con oasdiff, Spectral y Redocly; queda `getForecastVsActualReport`, del segundo PR)* *(2026-12-03, segundo PR: `getForecastVsActualReport` agregado (`format=csv`, `currency` opcional; `monthsAhead` y `from`/`to` sin límites en el esquema para que un valor inválido responda 400 `INVALID_FILTER`); oasdiff, Spectral y Redocly sin errores)*
 
 ## 6. UI
 
-- [ ] 6.1 `/reportes/pronostico-vs-real`: selector de serie y horizonte, gráfico SVG con real, esperado y banda, tabla de errores, indicadores, exportación, detalle; i18n es/en/pt: TC-REPORTING-ACCURACY-001..004
-- [ ] 6.2 `/pronosticos`: MAE, cobertura e indicador de pérdida de precisión por serie: TC-FORECAST-ACCURACY-007
+- [x] 6.1 `/reportes/pronostico-vs-real`: selector de serie y horizonte, gráfico SVG con real, esperado y banda, tabla de errores, indicadores, exportación, detalle; i18n es/en/pt: TC-REPORTING-ACCURACY-001..004 *(2026-12-03: `/reportes/pronostico-vs-real` (`ForecastVsActualView`/`Page`): selector de serie y periodos hacia adelante con la URL, indicadores, gráfico SVG propio con real, esperado y banda, tabla accesible, exportación CSV y detalle del periodo hacia el reporte de gastos por categoría; i18n es/en/pt (`ForecastAccuracy`); `forecast-accuracy.test.tsx` y E2E con axe y móvil)*
+- [x] 6.2 `/pronosticos`: MAE, cobertura e indicador de pérdida de precisión por serie: TC-FORECAST-ACCURACY-007 *(2026-12-03: tarjeta de precisión por serie en `/pronosticos` (error medio, cobertura, sesgo y MASE en el detalle, aviso de pérdida de precisión con texto y enlace al reporte))*
 
 ## 7. AUTOMATED TESTS y E2E
 
-- [ ] 7.1 Automatizar todos los TC del change con el TC-id en el nombre del test; actualizar el front matter
-- [ ] 7.2 E2E sobre un dataset con 4 periodos evaluados: abrir el reporte 16 desde el catálogo, ver la tabla y exportar el CSV: TC-REPORTING-ACCURACY-001, -002, -005
-- [ ] 7.3 Actualizar TC-REPORTING-REPORTS-048 y su test a 16 reportes disponibles (escenario «Catálogo completo de Phase 7» con el contenido nuevo)
+- [x] 7.1 Automatizar todos los TC del change con el TC-id en el nombre del test; actualizar el front matter *(2026-12-03: todos los TC del change con el TC-id en el nombre del test y su front matter en `automated`)*
+- [x] 7.2 E2E sobre un dataset con 4 periodos evaluados: abrir el reporte 16 desde el catálogo, ver la tabla y exportar el CSV: TC-REPORTING-ACCURACY-001, -002, -005 *(2026-12-03: `forecast-accuracy.spec.ts` (perfil `ml`): las 4 evaluaciones se siembran con el superusuario del stack porque el reloj del stack no es controlable; la evaluación real está cubierta por `forecast-accuracy.api.test.ts` con `FixedClock`)*
+- [x] 7.3 Actualizar TC-REPORTING-REPORTS-048 y su test a 16 reportes disponibles (escenario «Catálogo completo de Phase 7» con el contenido nuevo) *(2026-12-03: TC-REPORTING-REPORTS-001 y -048 y sus tests (dominio, aplicación y API) a 16 disponibles)*
 
 ## 8. DOCUMENTATION
 
-- [ ] 8.1 Aplicar design.md § «Cambios a docs compartidos»
-- [ ] 8.2 Actualizar la matriz de trazabilidad; `pnpm spec:validate`, `pnpm traceability:check` y `pnpm format:check`
+- [x] 8.1 Aplicar design.md § «Cambios a docs compartidos» *(2026-12-03: docs/14, 15 §10, 01, 08 §5.17, 10, 18, 28, 25 y 17 actualizados)*
+- [x] 8.2 Actualizar la matriz de trazabilidad; `pnpm spec:validate`, `pnpm traceability:check` y `pnpm format:check` *(2026-12-03: matriz en docs/17, `spec:validate`, `traceability:check` (solo advertencias previas) y `format:check` en verde)*

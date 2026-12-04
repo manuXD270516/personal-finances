@@ -7417,6 +7417,61 @@
       "gap": "A gap of periods without activity shortened the history used."
     }
   },
+  "ForecastAccuracy": {
+    "title": "Forecast vs actual",
+    "subtitle": "What was expected each period against what happened, with the error and whether the actual fell inside the likely range.",
+    "back": "Back to the report catalog",
+    "loading": "Loading the report…",
+    "generated": "Generated on {at}",
+    "export": "Export CSV",
+    "seeReport": "See the forecast vs actual report",
+    "disclaimer": "Forecasts are statistical estimates and are not financial advice.",
+    "controls": {
+      "series": "Series",
+      "horizon": "Periods ahead",
+      "periods": "{n, plural, one {# period} other {# periods}}"
+    },
+    "status": {
+      "disabled": "Forecasts are not enabled in this installation: there are no figures to show.",
+      "noForecast": "There is no forecast to evaluate yet.",
+      "first": "No periods have been evaluated yet. The first one will be {period}, from {date}."
+    },
+    "indicators": {
+      "title": "How well the {name} forecast did",
+      "mae": "I am off by {amount} on average",
+      "coverage": "{pct} % of the actuals fell inside the 80 % likely range.",
+      "periods": "Based on {count, plural, one {# evaluated period} other {# evaluated periods}}.",
+      "few": "With fewer than 3 evaluated periods the figures are only indicative.",
+      "degraded": "The accuracy of this forecast dropped: in the last 3 periods the error was larger than that of the naive method. Use it with caution.",
+      "more": "More detail",
+      "bias": "Bias: {amount}",
+      "biasOver": "(the forecast tends to overestimate)",
+      "biasUnder": "(the forecast tends to underestimate)",
+      "mase": "Error against the naive method (MASE): {value}",
+      "maseNone": "Error against the naive method (MASE): not available"
+    },
+    "chart": {
+      "heading": "Actual and expected by period",
+      "title": "Forecast vs actual of {name}",
+      "description": "Actual and expected by period, with the 80 % likely range.",
+      "actual": "Actual",
+      "expected": "Expected",
+      "band": "Likely range (80 %)"
+    },
+    "table": {
+      "caption": "Forecast and actual of {name} by period",
+      "period": "Period",
+      "actual": "Actual",
+      "expected": "Expected",
+      "range": "Likely range (80 %)",
+      "error": "Error (actual − expected)",
+      "inside": "Inside the range",
+      "yes": "Yes",
+      "no": "No",
+      "detail": "Detail",
+      "open": "See the expenses of {period}"
+    }
+  },
   "CategorySuggestions": {
     "level": {
       "HIGH": "high",

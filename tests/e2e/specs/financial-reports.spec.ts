@@ -72,12 +72,12 @@ test.describe('Reportes financieros (reporting/financial-reports)', () => {
       splits: [{ amount: bob('12000.00'), categoryId: salary!.id }],
     });
 
-    // Catálogo: 16 reportes, quince disponibles y el pronóstico planificado sin cifras.
+    // Catálogo: 16 reportes, los 16 disponibles (con add-forecast-accuracy).
     await go(page, '/reportes');
     const catalog = page.getByTestId('reports-catalog');
     await expect(catalog.getByTestId('catalog-entry')).toHaveCount(16);
-    await expect(catalog.locator('[data-status="AVAILABLE"]')).toHaveCount(15);
-    await expect(catalog.locator('[data-status="PLANNED"]').last()).toContainText('Pronóstico vs real');
+    await expect(catalog.locator('[data-status="AVAILABLE"]')).toHaveCount(16);
+    await expect(catalog.locator('[data-status="PLANNED"]')).toHaveCount(0);
     await catalog.getByRole('link', { name: 'Abrir reporte' }).nth(2).click();
     await expect(page).toHaveURL(/\/reportes\/gastos-por-categoria/u);
 

@@ -4821,6 +4821,76 @@ paths:
         '500': { $ref: '#/components/responses/InternalServerError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /workspaces/{workspaceId}/reports/forecast-vs-actual:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Reporting]
+      operationId: getForecastVsActualReport
+      summary: Report 16, forecast versus actual by period
+      description: |
+        Report 16 of the catalog (add-forecast-accuracy, FR-REPORTING-008): for one series and one number of periods ahead,
+        each evaluated period with the actual, the expected value, the 80 % interval, the error (actual minus expected, signed),
+        whether the actual fell inside the 80 % and 95 % intervals and the model of the run that predicted it, plus the
+        indicators over the latest 12 evaluated periods (mean absolute error, 80 % coverage, bias, scaled error). The evaluation
+        lives in the forecast context and REPORTING only reads it. `status`: `AVAILABLE`, `NO_EVALUATIONS` (no period evaluated
+        yet; `firstEvaluation` says which period will be evaluated first and from which date, and is `null` when no run has
+        completed) or `DISABLED` (the forecast feature is not enabled; no figures). `scope` defaults to `TOTAL_EXPENSE` and
+        `monthsAhead` to 1; `from` and `to` are period labels (inclusive) and default to the latest 12 evaluated periods;
+        `currency` selects the series of `LIQUID_VARIABLE_OUTFLOW` and defaults to the reporting currency. With `format=csv`
+        the same rows are returned as a UTF-8 CSV with BOM, comma separator and decimal point, one row per period; the export
+        is audited without its content. An unknown `scope`, `monthsAhead`
+        outside 1 to 12 or a malformed period ⇒ 400 `INVALID_FILTER`; more than 50000 rows ⇒ 413 `REPORT_EXPORT_TOO_LARGE`.
+      x-openspec-capability: [reporting/financial-reports]
+      x-required-role: VIEWER
+      parameters:
+        - name: scope
+          in: query
+          schema: { $ref: '#/components/schemas/ForecastScope' }
+        - name: scopeRef
+          in: query
+          description: Category group, category or group of "other categories" (with the matching `scope`).
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: currency
+          in: query
+          description: Currency of the series for `LIQUID_VARIABLE_OUTFLOW`; defaults to the reporting currency.
+          schema: { $ref: '#/components/schemas/CurrencyCode' }
+        - name: monthsAhead
+          in: query
+          description: Periods ahead, 1 to 12 (a value outside the range ⇒ 400 `INVALID_FILTER`).
+          schema: { type: integer, default: 1 }
+        - name: from
+          in: query
+          description: First period label (inclusive), `YYYY-MM`.
+          schema: { type: string }
+        - name: to
+          in: query
+          description: Last period label (inclusive), `YYYY-MM`.
+          schema: { type: string }
+        - name: format
+          in: query
+          description: '`csv` returns the rows as an attachment.'
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        '200':
+          description: Forecast versus actual
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ForecastVsActualReport' }
+            text/csv:
+              schema:
+                type: string
+                description: CSV RFC 4180 (comma, CRLF, header) with UTF-8 BOM; `Content-Disposition` attachment.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: 'INVALID_FILTER (unknown scope, monthsAhead outside 1 to 12 or malformed period).'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /workspaces/{workspaceId}/reports/catalog:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
@@ -30152,6 +30222,73 @@ components:
         series:
           type: array
           items: { $ref: '#/components/schemas/ForecastAccuracySeries' }
+    ForecastVsActualReport:
+      type: object
+      required: [status, firstEvaluation, scope, scopeRef, currency, monthsAhead, rows, indicators, meta]
+      properties:
+        status:
+          type: string
+          description: 'Open set. AVAILABLE: there are evaluated periods; NO_EVALUATIONS: none yet; DISABLED: the forecast feature is not enabled.'
+          x-extensible-enum: [AVAILABLE, NO_EVALUATIONS, DISABLED]
+        firstEvaluation:
+          description: Period that will be evaluated first and the date from which (end of the period plus the grace period plus one day); `null` when there are evaluations or no run has completed.
+          oneOf:
+            - type: object
+              required: [period, from]
+              properties:
+                period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+                from: { $ref: '#/components/schemas/LocalDate' }
+            - { type: 'null' }
+        scope: { $ref: '#/components/schemas/ForecastScope' }
+        scopeRef:
+          oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }]
+        currency:
+          type: string
+          description: Currency of the series; empty when the feature is disabled.
+        monthsAhead: { type: integer, minimum: 1, maximum: 12 }
+        rows:
+          type: array
+          items:
+            type: object
+            required: [period, actual, prediction, interval80, error, absError, inInterval80, inInterval95, model, forecastRunId, evaluatedAt]
+            properties:
+              period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' }
+              actual: { $ref: '#/components/schemas/Money' }
+              prediction: { $ref: '#/components/schemas/Money' }
+              interval80:
+                type: object
+                required: [lower, upper]
+                properties:
+                  lower: { $ref: '#/components/schemas/Money' }
+                  upper: { $ref: '#/components/schemas/Money' }
+              error:
+                description: Actual minus expected, signed.
+                allOf: [{ $ref: '#/components/schemas/Money' }]
+              absError: { $ref: '#/components/schemas/Money' }
+              inInterval80: { type: boolean }
+              inInterval95: { type: boolean }
+              model:
+                type: object
+                required: [name, version]
+                properties:
+                  name: { type: string }
+                  version: { type: string }
+              forecastRunId: { $ref: '#/components/schemas/Uuid' }
+              evaluatedAt: { $ref: '#/components/schemas/Instant' }
+        indicators:
+          allOf:
+            - $ref: '#/components/schemas/ForecastAccuracyIndicators'
+            - type: object
+              required: [degraded]
+              properties:
+                degraded:
+                  type: boolean
+                  description: The scaled error at one period ahead is above 1.2 in each of the 3 latest evaluated periods.
+        meta:
+          type: object
+          required: [generatedAt]
+          properties:
+            generatedAt: { $ref: '#/components/schemas/Instant' }
     ForecastSeries:
       allOf:
         - $ref: '#/components/schemas/ForecastSeriesSummary'

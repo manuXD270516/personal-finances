@@ -12,9 +12,11 @@ invariants: []
 priority: low
 type: e2e
 level: e2e
-automation_status: not_automated
-automated_tests: []
-status: ready
+automation_status: automated
+automated_tests:
+  - apps/web/src/ui/forecasts/forecast-accuracy.test.tsx
+  - tests/e2e/specs/forecast-accuracy.spec.ts
+status: automated
 regression_suite: false
 phase: 8
 tags: ["reports","drill-down"]

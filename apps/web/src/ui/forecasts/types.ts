@@ -72,6 +72,8 @@ export interface ForecastSeries {
     readonly baselineMase?: string | null;
   } | null;
   readonly confidence?: ForecastConfidence | null;
+  /** Precisión a 1 periodo sobre los últimos 12 periodos evaluados; `null` sin evaluaciones (add-forecast-accuracy). */
+  readonly accuracy?: ForecastSeriesAccuracy | null;
   readonly points: readonly ForecastPoint[];
 }
 
@@ -111,4 +113,50 @@ export interface ForecastKnownItem {
 
 export interface ForecastKnownItems {
   readonly items: readonly ForecastKnownItem[];
+}
+
+// ───────────────────────────────────────────────────── add-forecast-accuracy (D439, D441)
+
+/** Indicadores de una serie y una cantidad de periodos hacia adelante (últimos 12 periodos evaluados). */
+export interface AccuracyIndicators {
+  readonly mae: Money | null;
+  /** Porcentaje (2 decimales) de reales dentro del rango probable del 80 %. */
+  readonly coverage80: string | null;
+  /** Promedio de esperado − real (positivo si sobreestima). */
+  readonly bias: Money | null;
+  readonly mase: string | null;
+  readonly periods: number;
+}
+
+export interface ForecastSeriesAccuracy extends AccuracyIndicators {
+  /** MASE > 1,2 en cada uno de los 3 últimos periodos evaluados (D441; sin notificación). */
+  readonly degraded: boolean;
+}
+
+export interface ForecastVsActualRow {
+  readonly period: string;
+  readonly actual: Money;
+  readonly prediction: Money;
+  readonly interval80: ForecastInterval;
+  /** Real menos esperado, con signo. */
+  readonly error: Money;
+  readonly absError: Money;
+  readonly inInterval80: boolean;
+  readonly inInterval95: boolean;
+  readonly model: { readonly name: string; readonly version: string };
+  readonly forecastRunId: string;
+  readonly evaluatedAt: string;
+}
+
+/** `getForecastVsActualReport` (reporte 16). */
+export interface ForecastVsActualReport {
+  readonly status: 'AVAILABLE' | 'NO_EVALUATIONS' | 'DISABLED' | string;
+  readonly firstEvaluation: { readonly period: string; readonly from: string } | null;
+  readonly scope: ForecastScope | 'LIQUID_VARIABLE_OUTFLOW';
+  readonly scopeRef: string | null;
+  readonly currency: string;
+  readonly monthsAhead: number;
+  readonly rows: readonly ForecastVsActualRow[];
+  readonly indicators: ForecastSeriesAccuracy;
+  readonly meta: { readonly generatedAt: string };
 }
