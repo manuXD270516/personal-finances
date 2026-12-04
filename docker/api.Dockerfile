@@ -2,7 +2,7 @@
 # finance-api — una imagen, varios comandos (ADR-0011): api | worker | migrate | seed
 #   docker build -f docker/api.Dockerfile -t pfos/finance-api:local .
 # Base fijada por versión y digest (docs/20 §3, §15); Renovate la actualiza vía PR. Misma línea que .nvmrc (24).
-ARG NODE_IMAGE=node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9
+ARG NODE_IMAGE=node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 
 ############################ base ############################
 FROM ${NODE_IMAGE} AS base
