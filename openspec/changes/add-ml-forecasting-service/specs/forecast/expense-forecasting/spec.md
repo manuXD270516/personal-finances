@@ -70,7 +70,7 @@ Trace: FR-FORECAST-001, NFR-DATA-002 · Priority: Must
 
 #### Scenario: Flujo sin tasa
 - **CUANDO** además registró un gasto de 20.000000 USDT en una fecha sin tasa USDT a BOB
-- **ENTONCES** el periodo 2026-10 sigue con 1448.00 BOB y su calidad de datos informa 1 flujo sin valorar
+- **ENTONCES** el periodo 2026-09 sigue con 1448.00 BOB y su calidad de datos informa 1 flujo sin valorar
 
 #### Scenario: Periodo en curso fuera de la historia
 - **CUANDO** el 2026-11-10 se construye la historia con día de inicio 1
