@@ -1,6 +1,6 @@
 /** Imágenes de dependencias para Testcontainers: mismas que el stack Compose (paridad, docs/19 §0.6). */
 export const POSTGRES_IMAGE =
-  'postgres:18.7-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a';
+  'postgres:18.7-trixie@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1';
 /** SeaweedFS fijado por versión y digest (SPIKE-07 / ADR-0009). */
 export const SEAWEEDFS_IMAGE =
   'chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15';
