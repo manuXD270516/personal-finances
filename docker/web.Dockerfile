@@ -3,7 +3,7 @@
 #   docker build -f docker/web.Dockerfile -t pfos/finance-web:local .
 # Build once: ninguna configuración de entorno se hornea en el build (sin NEXT_PUBLIC_* de entorno); todo se lee
 # en runtime y se valida al arrancar (instrumentation.ts).
-ARG NODE_IMAGE=node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9
+ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 ############################ base ############################
 FROM ${NODE_IMAGE} AS base
