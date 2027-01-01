@@ -7,7 +7,7 @@ set -euo pipefail
 umask 077
 
 readonly ENV_FILE=/etc/pfos/pfos.env
-readonly AWS_CLI_IMAGE=amazon/aws-cli:2.37.9@sha256:92de75724b6a746951f0e8b915d86bbccd7cb55aff96cd0cb4f7017272160780
+readonly AWS_CLI_IMAGE=amazon/aws-cli:2.44.10@sha256:6666d51cf623c206e4539b35bcedffa80114c2440a0322bf268921e7565b8ec9
 value_of() { sed -n "s/^$1=//p" "${ENV_FILE}" | tail -n 1; }
 
 bucket="$(value_of OBJECT_STORAGE_BUCKET)"
